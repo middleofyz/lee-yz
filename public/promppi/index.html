@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROMPPI — 프롬삐</title>
+<meta name="description" content="프롬삐: 바로 써먹는 이미지 생성 프롬프트 아카이브">
+<meta property="og:title" content="PROMPPI — 프롬삐">
+<meta property="og:description" content="바로 써먹는 이미지 생성 프롬프트 아카이브">
+<link rel="stylesheet" href="./assets/style.css">
+</head>
+<body>
+<header class="bar">
+  <nav><a href="./">Promppi</a><a href="#feed">Archive</a><a href="https://www.instagram.com/" target="_blank" rel="noopener" id="ig">Instagram</a></nav>
+  <a class="logo" href="./">PRMP</a>
+  <div class="right"><button id="openSearch" type="button">Search</button><a href="/">LEE-YZ</a></div>
+</header>
+
+<section class="hero" aria-label="프롬삐">
+  <div class="row top" aria-hidden="true">
+    <div class="blob" style="--c1:#ffd1e6;--c2:#ff7fb6"></div>
+    <div class="blob pill" style="--c1:#d9e6ff;--c2:#7da2ff"></div>
+    <div class="blob" style="--c1:#fff0b8;--c2:#ffc93c"></div>
+    <div class="blob pill" style="--c1:#e0ffe3;--c2:#7fd88b"></div>
+    <div class="blob" style="--c1:#efe2ff;--c2:#b28bff"></div>
+  </div>
+  <div class="center">
+    <h1 class="wordmark">PROMPPI</h1>
+    <p class="meta"><span id="place">Seoul, KR</span><br><span id="today"></span></p>
+  </div>
+  <div class="row bottom" aria-hidden="true">
+    <div class="blob pill" style="--c1:#fff0b8;--c2:#ffc93c"></div>
+    <div class="blob" style="--c1:#efe2ff;--c2:#b28bff"></div>
+    <div class="blob pill" style="--c1:#ffd1e6;--c2:#ff7fb6"></div>
+    <div class="blob" style="--c1:#d9e6ff;--c2:#7da2ff"></div>
+    <div class="blob pill" style="--c1:#e0ffe3;--c2:#7fd88b"></div>
+  </div>
+  <a class="scroll-hint" href="#feed">↓ Archive</a>
+</section>
+
+<section id="feed">
+  <div class="feed-head">
+    <h2>Archive</h2><span class="count" id="count"></span>
+    <label class="search"><span aria-hidden="true">⌕</span>
+      <input id="q" type="search" placeholder="프롬프트, 키워드, 태그 검색" autocomplete="off">
+    </label>
+    <div class="tags" id="tags"></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="sentinel" id="sentinel"></div>
+</section>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const grid = $("#grid"), countEl = $("#count"), qEl = $("#q");
+const PAGE = 12;
+let offset = 0, total = Infinity, loading = false, q = "", tag = "", seq = 0;
+
+// 오늘 날짜 + 서울 날씨 (키 없이 쓰는 open-meteo)
+const d = new Date();
+$("#today").textContent = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+fetch("https://api.open-meteo.com/v1/forecast?latitude=37.57&longitude=126.98&current=temperature_2m,relative_humidity_2m,wind_speed_10m,cloud_cover&timezone=Asia%2FSeoul")
+  .then((r) => r.json()).then(({ current: c }) => {
+    if (!c) return;
+    $("#today").textContent = `${Math.round(c.temperature_2m)}°C, Humidity ${c.relative_humidity_2m}%, Wind ${c.wind_speed_10m} km/h, Cloud ${c.cloud_cover}%`;
+  }).catch(() => {});
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const hl = (s) => {
+  const t = esc(s);
+  if (!q) return t;
+  const words = q.trim().split(/\s+/).filter(Boolean).map((w) => esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return words.length ? t.replace(new RegExp(`(${words.join("|")})`, "gi"), "<mark>$1</mark>") : t;
+};
+const fmt = (iso) => { const x = new Date(iso); return `${x.getFullYear()}.${String(x.getMonth() + 1).padStart(2, "0")}.${String(x.getDate()).padStart(2, "0")}`; };
+
+function card(p) {
+  const a = document.createElement("a");
+  a.className = "card"; a.href = `./p/${encodeURIComponent(p.slug)}`;
+  a.innerHTML = `
+    <div class="thumb">${p.cover ? `<img src="${esc(p.cover)}" alt="" loading="lazy">` : ""}</div>
+    <div class="info">
+      <span class="title">${hl(p.title)}</span><span class="date">${fmt(p.publishAt)}</span>
+      ${p.excerpt ? `<span class="excerpt">${hl(p.excerpt)}</span>` : ""}
+      ${p.tags?.length ? `<span class="t">${p.tags.map((t) => "#" + hl(t)).join(" ")}</span>` : ""}
+    </div>`;
+  return a;
+}
+
+async function more() {
+  if (loading || offset >= total) return;
+  loading = true;
+  const my = seq;
+  const params = new URLSearchParams({ offset, limit: PAGE });
+  if (q) params.set("q", q);
+  if (tag) params.set("tag", tag);
+  try {
+    const r = await fetch(`./api/posts?${params}`);
+    const data = await r.json();
+    if (my !== seq) return;
+    total = data.total;
+    countEl.textContent = `${total}`;
+    data.posts.forEach((p) => grid.appendChild(card(p)));
+    offset += data.posts.length;
+    if (!total) grid.innerHTML = `<p class="empty">${q || tag ? "검색 결과가 없어요." : "아직 올라온 글이 없어요."}</p>`;
+  } catch {
+    grid.insertAdjacentHTML("beforeend", `<p class="empty">글을 불러오지 못했어요.</p>`);
+    total = 0;
+  } finally {
+    if (my === seq) loading = false;
+  }
+  // 화면이 덜 찼으면 이어서 불러오기
+  const s = $("#sentinel").getBoundingClientRect();
+  if (s.top < innerHeight + 400) more();
+}
+
+function reset() {
+  seq++; offset = 0; total = Infinity; loading = false; grid.innerHTML = "";
+  const u = new URL(location.href);
+  q ? u.searchParams.set("q", q) : u.searchParams.delete("q");
+  tag ? u.searchParams.set("tag", tag) : u.searchParams.delete("tag");
+  history.replaceState(null, "", u);
+  document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c.dataset.tag === tag));
+  more();
+}
+
+// 태그 목록 (전체 글에서 집계)
+async function loadTags() {
+  try {
+    const r = await fetch("./api/posts?limit=30");
+    const { posts } = await r.json();
+    const set = [...new Set(posts.flatMap((p) => p.tags || []))];
+    $("#tags").innerHTML = set.map((t) => `<button type="button" class="chip" data-tag="${esc(t)}">#${esc(t)}</button>`).join("");
+    $("#tags").onclick = (e) => {
+      const b = e.target.closest(".chip"); if (!b) return;
+      tag = tag === b.dataset.tag ? "" : b.dataset.tag; reset();
+    };
+    document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c.dataset.tag === tag));
+  } catch {}
+}
+
+let timer;
+qEl.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => { q = qEl.value.trim(); reset(); }, 250); });
+$("#openSearch").onclick = () => { $("#feed").scrollIntoView({ behavior: "smooth" }); setTimeout(() => qEl.focus(), 400); };
+
+const sp = new URLSearchParams(location.search);
+q = sp.get("q") || ""; tag = sp.get("tag") || ""; qEl.value = q;
+new IntersectionObserver((es) => es[0].isIntersecting && more(), { rootMargin: "600px" }).observe($("#sentinel"));
+loadTags();
+more();
+if (q || tag) $("#feed").scrollIntoView();
+</script>
+</body>
+</html>

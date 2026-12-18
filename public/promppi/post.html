@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROMPPI</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/marked.js"></script>
+</head>
+<body class="post">
+<header class="post-bar">
+  <div><a href="../">PROMPPI</a><span id="crumb" style="color:var(--muted)"></span></div>
+  <div><a href="../#feed">← Archive</a><a href="../?q=" id="searchLink">Search</a></div>
+</header>
+
+<main class="post-wrap">
+  <section class="media" id="media">
+    <div class="head"><h1 id="title"></h1><span><span id="date" style="color:var(--muted);margin-right:8px"></span><span class="badge" id="badge"></span></span></div>
+  </section>
+  <article class="text" id="text"><p style="color:var(--muted)">불러오는 중…</p></article>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const slug = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
+const ROOT = "../"; // /promppi/ 기준 상대 경로 (나중에 독립 사이트로 옮겨도 그대로 동작)
+const abs = (src) => (/^(https?:)?\/\//.test(src) || src.startsWith("/") || src.startsWith("data:")) ? src : ROOT + src.replace(/^\.\//, "");
+const fmt = (iso) => { const x = new Date(iso); return `${x.getFullYear()}.${String(x.getMonth() + 1).padStart(2, "0")}.${String(x.getDate()).padStart(2, "0")}`; };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function notFound() {
+  document.title = "PROMPPI";
+  $("#title").textContent = "글을 찾을 수 없어요";
+  $("#text").innerHTML = `<p>삭제됐거나 아직 발행 전인 글이에요.</p><p><a href="../">목록으로</a></p>`;
+}
+
+async function load() {
+  const metaRes = await fetch(`${ROOT}api/post/${encodeURIComponent(slug)}`);
+  if (!metaRes.ok) return notFound();
+  const meta = await metaRes.json();
+  const mdRes = await fetch(`${ROOT}_data/posts/${encodeURIComponent(slug)}.md`);
+  if (!mdRes.ok) return notFound();
+  let md = await mdRes.text();
+  md = md.replace(/^---[\s\S]*?\n---\s*\n/, ""); // 머리말 제거
+
+  document.title = `${meta.title} — PROMPPI`;
+  $("#title").textContent = meta.title;
+  $("#date").textContent = fmt(meta.publishAt);
+  $("#crumb").textContent = meta.title;
+  $("#badge").textContent = meta.category || "Prompt";
+  const og = (p, c) => { const m = document.createElement("meta"); m.setAttribute("property", p); m.content = c; document.head.appendChild(m); };
+  og("og:title", meta.title); if (meta.excerpt) og("og:description", meta.excerpt);
+
+  const html = marked.parse(md, { gfm: true, breaks: true });
+  const box = document.createElement("div");
+  box.innerHTML = html;
+
+  // 이미지는 왼쪽 영역으로, 글은 오른쪽 패널로
+  const media = $("#media");
+  if (meta.cover && !box.querySelector("img")) {
+    media.insertAdjacentHTML("beforeend", `<figure><img src="${esc(abs(meta.cover))}" alt=""></figure>`);
+  }
+  box.querySelectorAll("img").forEach((img) => {
+    const fig = document.createElement("figure");
+    const im = new Image(); im.src = abs(img.getAttribute("src")); im.alt = img.alt || ""; im.loading = "lazy";
+    fig.appendChild(im);
+    if (img.title || img.alt) { const c = document.createElement("figcaption"); c.textContent = img.title || img.alt; fig.appendChild(c); }
+    media.appendChild(fig);
+    const p = img.closest("p"); img.remove();
+    if (p && !p.textContent.trim() && ![...p.children].some((c) => c.tagName !== "BR")) p.remove();
+  });
+
+  // 코드 블록 = 복사 가능한 프롬프트 박스
+  box.querySelectorAll("pre").forEach((pre) => {
+    const wrap = document.createElement("div"); wrap.className = "prompt";
+    pre.replaceWith(wrap); wrap.appendChild(pre);
+    const b = document.createElement("button"); b.className = "copy"; b.type = "button"; b.textContent = "복사";
+    b.onclick = async () => {
+      try { await navigator.clipboard.writeText(pre.innerText.trim()); b.textContent = "복사됨"; b.classList.add("done"); }
+      catch { b.textContent = "길게 눌러 복사"; }
+      setTimeout(() => { b.textContent = "복사"; b.classList.remove("done"); }, 1600);
+    };
+    wrap.appendChild(b);
+  });
+  box.querySelectorAll("a[href^='http']").forEach((a) => { a.target = "_blank"; a.rel = "noopener"; });
+
+  const text = $("#text");
+  text.innerHTML = "";
+  text.append(...box.childNodes);
+  if (meta.tags?.length) text.insertAdjacentHTML("beforeend", `<p class="post-tags">${meta.tags.map((t) => `<a href="../?tag=${encodeURIComponent(t)}">#${esc(t)}</a>`).join(" ")}</p>`);
+
+  // 모바일: 첫 이미지 → 본문 → 나머지 이미지 순서
+  if (matchMedia("(max-width: 800px)").matches) {
+    const figs = media.querySelectorAll("figure");
+    if (figs.length > 1) { const rest = document.createElement("section"); rest.className = "media"; figs.forEach((f, i) => i && rest.appendChild(f)); $(".post-wrap").appendChild(rest); }
+  }
+
+  // 이전·다음 글
+  try {
+    const r = await fetch(`${ROOT}api/posts?limit=30`);
+    const { posts } = await r.json();
+    const i = posts.findIndex((p) => p.slug === slug);
+    if (i > -1) {
+      const newer = posts[i - 1], older = posts[i + 1];
+      const link = (p, label) => p ? `<a href="./${encodeURIComponent(p.slug)}"><span>${label}</span>${esc(p.title)}</a>` : "<span></span>";
+      text.insertAdjacentHTML("beforeend", `<nav class="nav">${link(older, "이전 글")}${link(newer, "다음 글")}</nav>`);
+    }
+  } catch {}
+}
+load().catch(notFound);
+</script>
+</body>
+</html>
