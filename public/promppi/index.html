@@ -14,8 +14,7 @@
 </head>
 <body>
 <header class="bar">
-  <nav><a id="ig" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram</a></nav>
-  <a class="logo" href="./" id="home">PRMP</a>
+  <nav><a id="ig" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram</a><a id="shop" href="https://smartstore.naver.com/promstudio/products/13919621884?utm_source=lee-yz.com&utm_medium=referral&utm_campaign=promppi_site&utm_content=header_shop" target="_blank" rel="noopener">Shop</a></nav>
   <div class="right">
     <form class="searchbox" id="searchbox" role="search" onsubmit="return false">
       <button type="button" id="searchBtn" aria-label="검색 열기">
@@ -90,7 +89,7 @@ fetch("https://api.open-meteo.com/v1/forecast?latitude=37.57&longitude=126.98&cu
 
 // 사이트 설정 (인스타 주소 등)
 let site = {};
-fetch("_data/site.json").then((r) => r.json()).then((s) => { site = s; if (s.instagram) $("#ig").href = s.instagram; }).catch(() => {});
+fetch("_data/site.json").then((r) => r.json()).then((s) => { site = s; if (s.instagram) $("#ig").href = s.instagram; if (s.shop) $("#shop").href = s.shop; }).catch(() => {});
 
 /* ── 목록 · 무한 스크롤 ── */
 function card(p) {
@@ -99,9 +98,8 @@ function card(p) {
   el.innerHTML = `
     <div class="thumb">${p.cover ? `<img src="${esc(p.cover)}" alt="" loading="lazy">` : ""}</div>
     <div class="info">
-      <span class="title">${hl(p.title)}</span><span class="date">${fmt(p.publishAt)}</span>
+      <span class="title">${hl(p.title)}</span>
       ${p.excerpt ? `<span class="excerpt">${hl(p.excerpt)}</span>` : ""}
-      ${p.tags?.length ? `<span class="tagline">${tagsHtml(p.tags)}</span>` : ""}
     </div>`;
   if (p.slug === current) el.classList.add("active");
   return el;
@@ -282,7 +280,6 @@ document.addEventListener("click", (e) => {
 grid.addEventListener("keydown", (e) => { const c = e.target.closest(".card"); if (c && e.key === "Enter") openPost(c.dataset.slug); });
 $("#closeBtn").onclick = () => closePanel();
 $("#contactBtn").onclick = () => current === "__contact" ? closePanel() : openContact();
-$("#home").onclick = (e) => { e.preventDefault(); if (current) closePanel(); scrollTo({ top: 0, behavior: "smooth" }); };
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") { if ($("#searchbox").classList.contains("open") && document.activeElement === qEl) closeSearch(); else if (current) closePanel(); }
 });

@@ -43,7 +43,7 @@ for (const f of readdirSync(dir).filter((f) => f.endsWith(".md"))) {
     category: meta.category || "Prompt",
     tags: Array.isArray(meta.tags) ? meta.tags : meta.tags ? [meta.tags] : [],
     cover: meta.cover || "",
-    excerpt: meta.excerpt || plain(body).slice(0, 90),
+    excerpt: meta.excerpt || plain(body).slice(0, 160),
     draft: meta.draft === true,
     text: plain(body).slice(0, 4000),
   });
