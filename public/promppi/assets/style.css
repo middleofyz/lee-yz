@@ -1,4 +1,4 @@
-@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+@import url("https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css");
 
 :root {
   --bg: #fff;
@@ -9,7 +9,7 @@
   --pad: clamp(14px, 1.6vw, 24px);
   --panel: 50vw;
   --ease: cubic-bezier(.2,.7,.2,1);
-  --font: "Pretendard Variable", Pretendard, -apple-system, "Helvetica Neue", sans-serif;
+  --font: "SUIT Variable", SUIT, -apple-system, "Helvetica Neue", sans-serif;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
