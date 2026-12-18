@@ -10,9 +10,6 @@
     "not_found_handling": "404-page",
     // 예약 발행을 지키기 위해 글 데이터와 API는 Worker가 먼저 받음
     "run_worker_first": ["/promppi", "/promppi/api/*", "/promppi/_data/*", "/promppi/p/*"]
-  },
-  "routes": [
-    { "pattern": "lee-yz.com", "custom_domain": true },
-    { "pattern": "www.lee-yz.com", "custom_domain": true }
-  ]
+  }
+  // 도메인(lee-yz.com, www.lee-yz.com)은 Cloudflare 대시보드의 Worker 사용자 지정 도메인으로 연결됨
 }
