@@ -3,88 +3,108 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 독립 사이트로 옮길 때는 이 한 줄만 "/" 로 바꾸면 됨 -->
+<base href="/promppi/">
 <title>PROMPPI — 프롬삐</title>
 <meta name="description" content="프롬삐: 바로 써먹는 이미지 생성 프롬프트 아카이브">
 <meta property="og:title" content="PROMPPI — 프롬삐">
 <meta property="og:description" content="바로 써먹는 이미지 생성 프롬프트 아카이브">
-<link rel="stylesheet" href="./assets/style.css">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/marked.js" defer></script>
 </head>
 <body>
 <header class="bar">
-  <nav><a href="./">Promppi</a><a href="#feed">Archive</a><a href="https://www.instagram.com/" target="_blank" rel="noopener" id="ig">Instagram</a></nav>
-  <a class="logo" href="./">PRMP</a>
-  <div class="right"><button id="openSearch" type="button">Search</button><a href="/">LEE-YZ</a></div>
+  <nav><a id="ig" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram</a></nav>
+  <a class="logo" href="./" id="home">PRMP</a>
+  <div class="right">
+    <form class="searchbox" id="searchbox" role="search" onsubmit="return false">
+      <button type="button" id="searchBtn" aria-label="검색 열기">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5.2"/><path d="M11 11l3.6 3.6" stroke-linecap="round"/></svg>
+      </button>
+      <span class="label" id="searchLabel">Search</span>
+      <input id="q" type="search" placeholder="프롬프트·키워드 검색" autocomplete="off" aria-label="검색어">
+    </form>
+    <button type="button" id="contactBtn">CONTACT</button>
+  </div>
 </header>
 
-<section class="hero" aria-label="프롬삐">
-  <div class="row top" aria-hidden="true">
-    <div class="blob" style="--c1:#ffd1e6;--c2:#ff7fb6"></div>
-    <div class="blob pill" style="--c1:#d9e6ff;--c2:#7da2ff"></div>
-    <div class="blob" style="--c1:#fff0b8;--c2:#ffc93c"></div>
-    <div class="blob pill" style="--c1:#e0ffe3;--c2:#7fd88b"></div>
-    <div class="blob" style="--c1:#efe2ff;--c2:#b28bff"></div>
-  </div>
-  <div class="center">
-    <h1 class="wordmark">PROMPPI</h1>
-    <p class="meta"><span id="place">Seoul, KR</span><br><span id="today"></span></p>
-  </div>
-  <div class="row bottom" aria-hidden="true">
-    <div class="blob pill" style="--c1:#fff0b8;--c2:#ffc93c"></div>
-    <div class="blob" style="--c1:#efe2ff;--c2:#b28bff"></div>
-    <div class="blob pill" style="--c1:#ffd1e6;--c2:#ff7fb6"></div>
-    <div class="blob" style="--c1:#d9e6ff;--c2:#7da2ff"></div>
-    <div class="blob pill" style="--c1:#e0ffe3;--c2:#7fd88b"></div>
-  </div>
-  <a class="scroll-hint" href="#feed">↓ Archive</a>
-</section>
+<div class="main" id="main">
+  <section class="hero" aria-label="프롬삐">
+    <div class="row top" aria-hidden="true">
+      <div class="blob" style="--c1:#ffd1e6;--c2:#ff7fb6"></div>
+      <div class="blob pill" style="--c1:#d9e6ff;--c2:#7da2ff"></div>
+      <div class="blob" style="--c1:#fff0b8;--c2:#ffc93c"></div>
+      <div class="blob pill" style="--c1:#e0ffe3;--c2:#7fd88b"></div>
+      <div class="blob" style="--c1:#efe2ff;--c2:#b28bff"></div>
+    </div>
+    <div class="center">
+      <h1 class="wordmark">PROMPPI</h1>
+      <p class="meta">Seoul, KR<br><span id="today"></span></p>
+    </div>
+    <div class="row bottom" aria-hidden="true">
+      <div class="blob pill" style="--c1:#fff0b8;--c2:#ffc93c"></div>
+      <div class="blob" style="--c1:#efe2ff;--c2:#b28bff"></div>
+      <div class="blob pill" style="--c1:#ffd1e6;--c2:#ff7fb6"></div>
+      <div class="blob" style="--c1:#d9e6ff;--c2:#7da2ff"></div>
+      <div class="blob pill" style="--c1:#e0ffe3;--c2:#7fd88b"></div>
+    </div>
+    <a class="scroll-hint" href="#feed">↓ Archive</a>
+  </section>
 
-<section id="feed">
-  <div class="feed-head">
-    <h2>Archive</h2><span class="count" id="count"></span>
-    <label class="search"><span aria-hidden="true">⌕</span>
-      <input id="q" type="search" placeholder="프롬프트, 키워드, 태그 검색" autocomplete="off">
-    </label>
-    <div class="tags" id="tags"></div>
-  </div>
-  <div class="grid" id="grid"></div>
-  <div class="sentinel" id="sentinel"></div>
-</section>
+  <section id="feed">
+    <div class="feed-head">
+      <h2>Archive</h2><span class="count" id="count"></span>
+      <span id="filters"></span>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="sentinel" id="sentinel"></div>
+  </section>
+</div>
+
+<aside class="panel" id="panel" aria-hidden="true">
+  <div class="panel-bar"><span class="crumb" id="crumb"></span><button type="button" class="close" id="closeBtn">닫기 ✕</button></div>
+  <div class="panel-body" id="panelBody"></div>
+</aside>
 
 <script>
 const $ = (s) => document.querySelector(s);
-const grid = $("#grid"), countEl = $("#count"), qEl = $("#q");
+const BASE = new URL(document.baseURI).pathname; // "/promppi/"
+const grid = $("#grid"), qEl = $("#q"), panel = $("#panel"), body = $("#panelBody");
 const PAGE = 12;
-let offset = 0, total = Infinity, loading = false, q = "", tag = "", seq = 0;
-
-// 오늘 날짜 + 서울 날씨 (키 없이 쓰는 open-meteo)
-const d = new Date();
-$("#today").textContent = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
-fetch("https://api.open-meteo.com/v1/forecast?latitude=37.57&longitude=126.98&current=temperature_2m,relative_humidity_2m,wind_speed_10m,cloud_cover&timezone=Asia%2FSeoul")
-  .then((r) => r.json()).then(({ current: c }) => {
-    if (!c) return;
-    $("#today").textContent = `${Math.round(c.temperature_2m)}°C, Humidity ${c.relative_humidity_2m}%, Wind ${c.wind_speed_10m} km/h, Cloud ${c.cloud_cover}%`;
-  }).catch(() => {});
+let offset = 0, total = Infinity, loading = false, q = "", tag = "", seq = 0, current = null, cache = {};
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const hl = (s) => {
-  const t = esc(s);
-  if (!q) return t;
-  const words = q.trim().split(/\s+/).filter(Boolean).map((w) => esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  return words.length ? t.replace(new RegExp(`(${words.join("|")})`, "gi"), "<mark>$1</mark>") : t;
+  const t = esc(s); if (!q) return t;
+  const w = q.split(/\s+/).filter(Boolean).map((x) => esc(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return w.length ? t.replace(new RegExp(`(${w.join("|")})`, "gi"), "<mark>$1</mark>") : t;
 };
 const fmt = (iso) => { const x = new Date(iso); return `${x.getFullYear()}.${String(x.getMonth() + 1).padStart(2, "0")}.${String(x.getDate()).padStart(2, "0")}`; };
+const tagsHtml = (tags) => (tags || []).map((t) => `<button type="button" data-tag="${esc(t)}">#${hl(t)}</button>`).join("");
 
+// 날짜 + 서울 날씨
+$("#today").textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+fetch("https://api.open-meteo.com/v1/forecast?latitude=37.57&longitude=126.98&current=temperature_2m,relative_humidity_2m,wind_speed_10m,cloud_cover&timezone=Asia%2FSeoul")
+  .then((r) => r.json()).then(({ current: c }) => { if (c) $("#today").textContent = `${Math.round(c.temperature_2m)}°C, Humidity ${c.relative_humidity_2m}%, Wind ${c.wind_speed_10m} km/h, Cloud ${c.cloud_cover}%`; })
+  .catch(() => {});
+
+// 사이트 설정 (인스타 주소 등)
+let site = {};
+fetch("_data/site.json").then((r) => r.json()).then((s) => { site = s; if (s.instagram) $("#ig").href = s.instagram; }).catch(() => {});
+
+/* ── 목록 · 무한 스크롤 ── */
 function card(p) {
-  const a = document.createElement("a");
-  a.className = "card"; a.href = `./p/${encodeURIComponent(p.slug)}`;
-  a.innerHTML = `
+  const el = document.createElement("article");
+  el.className = "card"; el.dataset.slug = p.slug; el.tabIndex = 0;
+  el.innerHTML = `
     <div class="thumb">${p.cover ? `<img src="${esc(p.cover)}" alt="" loading="lazy">` : ""}</div>
     <div class="info">
       <span class="title">${hl(p.title)}</span><span class="date">${fmt(p.publishAt)}</span>
       ${p.excerpt ? `<span class="excerpt">${hl(p.excerpt)}</span>` : ""}
-      ${p.tags?.length ? `<span class="t">${p.tags.map((t) => "#" + hl(t)).join(" ")}</span>` : ""}
+      ${p.tags?.length ? `<span class="tagline">${tagsHtml(p.tags)}</span>` : ""}
     </div>`;
-  return a;
+  if (p.slug === current) el.classList.add("active");
+  return el;
 }
 
 async function more() {
@@ -95,59 +115,208 @@ async function more() {
   if (q) params.set("q", q);
   if (tag) params.set("tag", tag);
   try {
-    const r = await fetch(`./api/posts?${params}`);
-    const data = await r.json();
+    const data = await (await fetch(`api/posts?${params}`)).json();
     if (my !== seq) return;
     total = data.total;
-    countEl.textContent = `${total}`;
+    $("#count").textContent = total;
     data.posts.forEach((p) => grid.appendChild(card(p)));
     offset += data.posts.length;
     if (!total) grid.innerHTML = `<p class="empty">${q || tag ? "검색 결과가 없어요." : "아직 올라온 글이 없어요."}</p>`;
-  } catch {
-    grid.insertAdjacentHTML("beforeend", `<p class="empty">글을 불러오지 못했어요.</p>`);
-    total = 0;
-  } finally {
-    if (my === seq) loading = false;
-  }
-  // 화면이 덜 찼으면 이어서 불러오기
-  const s = $("#sentinel").getBoundingClientRect();
-  if (s.top < innerHeight + 400) more();
+  } catch { grid.insertAdjacentHTML("beforeend", `<p class="empty">글을 불러오지 못했어요.</p>`); total = 0; }
+  finally { if (my === seq) loading = false; }
+  if ($("#sentinel").getBoundingClientRect().top < innerHeight + 400) more();
 }
 
-function reset() {
+function renderFilters() {
+  const f = [];
+  if (tag) f.push(`<span class="filter">#${esc(tag)}<button type="button" data-clear="tag" aria-label="태그 필터 해제">✕</button></span>`);
+  if (q) f.push(`<span class="filter">“${esc(q)}”<button type="button" data-clear="q" aria-label="검색 해제">✕</button></span>`);
+  $("#filters").innerHTML = f.join(" ");
+}
+
+function reset(scroll = false) {
   seq++; offset = 0; total = Infinity; loading = false; grid.innerHTML = "";
-  const u = new URL(location.href);
-  q ? u.searchParams.set("q", q) : u.searchParams.delete("q");
-  tag ? u.searchParams.set("tag", tag) : u.searchParams.delete("tag");
-  history.replaceState(null, "", u);
-  document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c.dataset.tag === tag));
-  more();
+  renderFilters(); syncUrl(); more();
+  if (scroll) $("#feed").scrollIntoView({ behavior: "smooth" });
 }
 
-// 태그 목록 (전체 글에서 집계)
-async function loadTags() {
-  try {
-    const r = await fetch("./api/posts?limit=30");
-    const { posts } = await r.json();
-    const set = [...new Set(posts.flatMap((p) => p.tags || []))];
-    $("#tags").innerHTML = set.map((t) => `<button type="button" class="chip" data-tag="${esc(t)}">#${esc(t)}</button>`).join("");
-    $("#tags").onclick = (e) => {
-      const b = e.target.closest(".chip"); if (!b) return;
-      tag = tag === b.dataset.tag ? "" : b.dataset.tag; reset();
+function setTag(t) { tag = t; reset(true); }
+
+/* ── 주소 ── */
+function syncUrl(push) {
+  const path = current === "__contact" ? BASE + "contact" : current ? `${BASE}p/${encodeURIComponent(current)}` : BASE;
+  const sp = new URLSearchParams();
+  if (q) sp.set("q", q);
+  if (tag) sp.set("tag", tag);
+  const url = path + (sp.toString() ? "?" + sp : "");
+  if (url === location.pathname + location.search) return;
+  history[push ? "pushState" : "replaceState"]({ current }, "", url);
+}
+
+/* ── 우측 분할 패널 ── */
+function openPanel() {
+  document.body.classList.add("split"); panel.setAttribute("aria-hidden", "false");
+  body.scrollTop = 0;
+}
+function closePanel(push = true) {
+  current = null;
+  document.body.classList.remove("split"); panel.setAttribute("aria-hidden", "true");
+  document.querySelectorAll(".card.active").forEach((c) => c.classList.remove("active"));
+  $("#contactBtn").classList.remove("on");
+  document.title = "PROMPPI — 프롬삐";
+  syncUrl(push);
+}
+
+const abs = (src) => (/^(https?:)?\/\//.test(src) || src.startsWith("/") || src.startsWith("data:")) ? src : src.replace(/^\.\//, "");
+const waitMarked = () => new Promise((res) => { const t = () => window.marked ? res() : setTimeout(t, 30); t(); });
+
+function enhance(box) {
+  box.querySelectorAll("pre").forEach((pre) => {
+    const wrap = document.createElement("div"); wrap.className = "prompt";
+    pre.replaceWith(wrap); wrap.appendChild(pre);
+    const b = document.createElement("button"); b.className = "copy"; b.type = "button"; b.textContent = "복사";
+    b.onclick = async () => {
+      try { await navigator.clipboard.writeText(pre.innerText.trim()); b.textContent = "복사됨"; b.classList.add("done"); }
+      catch { b.textContent = "길게 눌러 복사"; }
+      setTimeout(() => { b.textContent = "복사"; b.classList.remove("done"); }, 1600);
     };
-    document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c.dataset.tag === tag));
-  } catch {}
+    wrap.appendChild(b);
+  });
+  box.querySelectorAll("a[href^='http']").forEach((a) => { a.target = "_blank"; a.rel = "noopener"; });
 }
 
-let timer;
-qEl.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => { q = qEl.value.trim(); reset(); }, 250); });
-$("#openSearch").onclick = () => { $("#feed").scrollIntoView({ behavior: "smooth" }); setTimeout(() => qEl.focus(), 400); };
+async function openPost(slug, push = true) {
+  current = slug;
+  $("#contactBtn").classList.remove("on");
+  panel.classList.remove("is-contact");
+  document.querySelectorAll(".card").forEach((c) => c.classList.toggle("active", c.dataset.slug === slug));
+  $("#crumb").textContent = "";
+  body.innerHTML = `<div class="text" style="border:0;color:var(--muted)">불러오는 중…</div>`;
+  openPanel(); syncUrl(push);
+  try {
+    if (!cache[slug]) {
+      const m = await fetch(`api/post/${encodeURIComponent(slug)}`);
+      if (!m.ok) throw 0;
+      const meta = await m.json();
+      const r = await fetch(`_data/posts/${encodeURIComponent(slug)}.md`);
+      if (!r.ok) throw 0;
+      cache[slug] = { meta, md: (await r.text()).replace(/^---[\s\S]*?\n---\s*\n/, "") };
+    }
+    if (current !== slug) return;
+    await waitMarked();
+    const { meta, md } = cache[slug];
+    document.title = `${meta.title} — PROMPPI`;
+    $("#crumb").textContent = meta.title;
 
-const sp = new URLSearchParams(location.search);
-q = sp.get("q") || ""; tag = sp.get("tag") || ""; qEl.value = q;
+    const box = document.createElement("div");
+    box.innerHTML = marked.parse(md, { gfm: true, breaks: true });
+    const figs = document.createElement("div"); figs.className = "figs";
+    box.querySelectorAll("img").forEach((img) => {
+      const fig = document.createElement("figure");
+      const im = new Image(); im.src = abs(img.getAttribute("src")); im.alt = img.alt || ""; im.loading = "lazy";
+      fig.appendChild(im);
+      if (img.title || img.alt) { const c = document.createElement("figcaption"); c.textContent = img.title || img.alt; fig.appendChild(c); }
+      figs.appendChild(fig);
+      const p = img.closest("p"); img.remove();
+      if (p && !p.textContent.trim() && ![...p.children].some((c) => c.tagName !== "BR")) p.remove();
+    });
+    if (!figs.children.length && meta.cover) figs.innerHTML = `<figure><img src="${esc(abs(meta.cover))}" alt=""></figure>`;
+    enhance(box);
+
+    body.innerHTML = `<div class="post-head"><h1>${esc(meta.title)}</h1><span class="meta">${fmt(meta.publishAt)}<span class="badge">${esc(meta.category || "Prompt")}</span></span></div>`;
+    body.appendChild(figs);
+    const text = document.createElement("div"); text.className = "text";
+    text.append(...box.childNodes);
+    if (meta.tags?.length) text.insertAdjacentHTML("beforeend", `<p class="tagline">${meta.tags.map((t) => `<button type="button" data-tag="${esc(t)}">#${esc(t)}</button>`).join("")}</p>`);
+    body.appendChild(text);
+
+    // 이전 · 다음 글
+    try {
+      const { posts } = await (await fetch("api/posts?limit=30")).json();
+      const i = posts.findIndex((p) => p.slug === slug);
+      if (i > -1 && current === slug) {
+        const older = posts[i + 1], newer = posts[i - 1];
+        const btn = (p, label, cls) => p ? `<button type="button" class="${cls}" data-open="${esc(p.slug)}"><span>${label}</span>${esc(p.title)}</button>` : "";
+        text.insertAdjacentHTML("beforeend", `<nav class="nav">${btn(older, "이전 글", "prev")}${btn(newer, "다음 글", "next")}</nav>`);
+      }
+    } catch {}
+  } catch {
+    if (current !== slug) return;
+    $("#crumb").textContent = "";
+    body.innerHTML = `<div class="text" style="border:0"><p>글을 찾을 수 없어요.</p><p style="color:var(--muted)">삭제됐거나 아직 발행 전인 글이에요.</p></div>`;
+  }
+}
+
+async function openContact(push = true) {
+  current = "__contact";
+  document.querySelectorAll(".card.active").forEach((c) => c.classList.remove("active"));
+  $("#contactBtn").classList.add("on");
+  panel.classList.add("is-contact");
+  $("#crumb").textContent = "Contact";
+  body.innerHTML = "";
+  openPanel(); syncUrl(push);
+  try {
+    const md = await (await fetch(`_data/${site.contact || "contact.md"}`)).text();
+    await waitMarked();
+    if (current !== "__contact") return;
+    const box = document.createElement("div"); box.className = "text";
+    box.innerHTML = marked.parse(md, { gfm: true, breaks: true });
+    enhance(box);
+    body.appendChild(box);
+  } catch { body.innerHTML = `<div class="text"><p>연락처를 불러오지 못했어요.</p></div>`; }
+}
+
+/* ── 이벤트 ── */
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-tag]");
+  if (t) { e.stopPropagation(); setTag(t.dataset.tag); return; }
+  const c = e.target.closest("[data-clear]");
+  if (c) { if (c.dataset.clear === "tag") tag = ""; else { q = ""; qEl.value = ""; closeSearch(); } reset(); return; }
+  const o = e.target.closest("[data-open]");
+  if (o) { openPost(o.dataset.open); return; }
+  const cardEl = e.target.closest(".card");
+  if (cardEl) {
+    if (current === cardEl.dataset.slug) closePanel(); else openPost(cardEl.dataset.slug);
+  }
+});
+grid.addEventListener("keydown", (e) => { const c = e.target.closest(".card"); if (c && e.key === "Enter") openPost(c.dataset.slug); });
+$("#closeBtn").onclick = () => closePanel();
+$("#contactBtn").onclick = () => current === "__contact" ? closePanel() : openContact();
+$("#home").onclick = (e) => { e.preventDefault(); if (current) closePanel(); scrollTo({ top: 0, behavior: "smooth" }); };
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { if ($("#searchbox").classList.contains("open") && document.activeElement === qEl) closeSearch(); else if (current) closePanel(); }
+});
+window.addEventListener("popstate", () => route(false));
+
+// 검색 (우측 상단)
+function openSearch() { $("#searchbox").classList.add("open"); qEl.focus(); }
+function closeSearch() { if (!qEl.value) $("#searchbox").classList.remove("open"); qEl.blur(); }
+$("#searchBtn").onclick = () => $("#searchbox").classList.contains("open") && !qEl.value ? closeSearch() : openSearch();
+$("#searchLabel").onclick = openSearch;
+qEl.addEventListener("blur", () => { if (!qEl.value) $("#searchbox").classList.remove("open"); });
+let timer;
+qEl.addEventListener("input", () => {
+  clearTimeout(timer);
+  timer = setTimeout(() => { const v = qEl.value.trim(); if (v === q) return; q = v; reset(true); }, 250);
+});
+qEl.addEventListener("keydown", (e) => { if (e.key === "Enter") { clearTimeout(timer); q = qEl.value.trim(); reset(true); } });
+
+/* ── 시작 ── */
+function route(push) {
+  const rest = location.pathname.slice(BASE.length);
+  const sp = new URLSearchParams(location.search);
+  const nq = sp.get("q") || "", nt = sp.get("tag") || "";
+  if (nq !== q || nt !== tag || !grid.childElementCount) {
+    q = nq; tag = nt; qEl.value = q;
+    if (q) $("#searchbox").classList.add("open");
+    seq++; offset = 0; total = Infinity; loading = false; grid.innerHTML = ""; renderFilters(); more();
+  }
+  if (rest.startsWith("p/")) openPost(decodeURIComponent(rest.slice(2)), push);
+  else if (rest === "contact") openContact(push);
+  else if (current) closePanel(push);
+}
 new IntersectionObserver((es) => es[0].isIntersecting && more(), { rootMargin: "600px" }).observe($("#sentinel"));
-loadTags();
-more();
+route(false);
 if (q || tag) $("#feed").scrollIntoView();
 </script>
 </body>

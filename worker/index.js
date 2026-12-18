@@ -86,9 +86,9 @@ export default {
       return env.ASSETS.fetch(request);
     }
 
-    // 글 화면
-    if (path.startsWith("/promppi/p/")) {
-      return env.ASSETS.fetch(new Request(url.origin + "/promppi/post", request));
+    // 글 주소로 바로 들어와도 목록 화면 + 우측 분할 패널로 열림
+    if (path.startsWith("/promppi/p/") || path === "/promppi/contact") {
+      return env.ASSETS.fetch(new Request(url.origin + "/promppi/", request));
     }
 
     return env.ASSETS.fetch(request);
