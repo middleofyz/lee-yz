@@ -81,7 +81,11 @@ body.split .bar { width: calc(100% - var(--panel)); }
 .card .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
 .card:hover .thumb img { transform: scale(1.03); }
 .card .info { display: grid; gap: 2px; padding-top: 10px; font-size: 13px; }
-.card .title { font-weight: 600; }
+.card .title { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
+.card .tags, .post-tags { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; }
+.post-tags { padding: 0 var(--pad) var(--pad); margin-top: calc(var(--pad) * -1 + 8px); }
+.tag { font-size: 12px; line-height: 1.4; padding: 3px 11px; border: 1px solid var(--accent); border-radius: 999px; color: #d92b78; }
+.tag:hover { background: var(--accent); color: #fff; }
 .card .date { color: var(--muted); }
 .card .excerpt { color: #555; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; word-break: keep-all; }
 .tagline { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; color: var(--muted); }
@@ -93,11 +97,12 @@ mark { background: var(--accent); color: #fff; padding: 0 2px; }
 /* ── 우측 분할 패널 (게시글 · 연락처) ── */
 .panel {
   position: fixed; top: 0; right: 0; bottom: 0; width: var(--panel); z-index: 30;
-  background: #0a0a0a; color: #f2f2f2; --fg: #f2f2f2; --muted: #8b8b8b; --line: #2a2a2a;
+  background: #f3f3f3; color: #1a1a1a; --fg: #1a1a1a; --muted: #6e6e6e; --line: #dcdcdc;
   transform: translateX(100%); transition: transform .45s var(--ease);
   display: flex; flex-direction: column;
 }
 body.split .panel { transform: none; }
+.panel.is-contact { background: #0a0a0a; color: #f2f2f2; --fg: #f2f2f2; --muted: #8b8b8b; --line: #2a2a2a; }
 .panel-bar { flex: none; height: 41px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 var(--pad); border-bottom: 1px solid var(--line); font-size: 13px; }
 .panel-bar .crumb { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .panel-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
@@ -115,10 +120,10 @@ body.split .panel { transform: none; }
 .text h3 { font-size: 14px; font-weight: 600; margin-top: 1.6em; }
 .text ul, .text ol { padding-left: 1.2em; }
 .text a { text-decoration: underline; text-underline-offset: 3px; }
-.text blockquote { border-left: 2px solid var(--accent); padding-left: 12px; color: #cfcfcf; }
+.text blockquote { border-left: 2px solid var(--accent); padding-left: 12px; color: var(--muted); }
 .text hr { border: 0; border-top: 1px solid var(--line); }
-.text code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; background: #1c1c1c; padding: 1px 5px; border-radius: 4px; }
-.prompt { position: relative; background: #161616; border: 1px solid var(--line); border-radius: 8px; }
+.text code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; background: rgba(128,128,128,.18); padding: 1px 5px; border-radius: 4px; }
+.prompt { position: relative; background: #161616; color: #f2f2f2; --muted: #a0a0a0; border: 1px solid #161616; border-radius: 8px; }
 .prompt pre { white-space: pre-wrap; word-break: break-word; padding: 48px 14px 44px; font-size: 12.5px; line-height: 1.6; max-height: 340px; overflow: hidden; }
 .prompt.open pre { max-height: none; }
 .prompt.short pre { padding-bottom: 14px; max-height: none; }
@@ -129,7 +134,15 @@ body.split .panel { transform: none; }
 .prompt .copy { position: absolute; z-index: 1; right: 8px; top: 8px; font-size: 12px; padding: 4px 14px; border: 1px solid #444; border-radius: 999px; }
 .prompt .copy.done { background: var(--accent); border-color: var(--accent); color: #fff; }
 .main-text { padding: 0 var(--pad) var(--pad); border-top: 0; }
-.main-text h3 { margin-top: 0; }
+.main-text h3 { margin-top: 0; text-align: center; }
+.hop { text-align: center; font-size: 14px; font-weight: 600; color: #d92b78; padding: 8px 0 4px; }
+.hop span { display: inline-block; animation: hop 1.8s ease-in-out infinite; }
+@keyframes hop { 0%, 40%, 100% { transform: none; } 15% { transform: translateY(-7px); } 28% { transform: translateY(1px); } }
+@media (prefers-reduced-motion: reduce) { .hop span { animation: none; } }
+.figs figcaption { text-align: center; }
+.use-text { padding: 8px var(--pad) var(--pad); border-top: 0; text-align: center; font-size: 14px; line-height: 1.9; word-break: keep-all; }
+.need { background: #e0357f; color: #fff; font-weight: 600; padding: 2px 8px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.foot-text { text-align: center; }
 .main-text .prompt + h3 { margin-top: 1.6em; }
 .figs:has(figure + figure) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; align-items: start; }
 .foot-text .ai { font-size: 12px; color: var(--muted); }

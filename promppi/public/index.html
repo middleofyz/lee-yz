@@ -78,7 +78,7 @@ const hl = (s) => {
   return w.length ? t.replace(new RegExp(`(${w.join("|")})`, "gi"), "<mark>$1</mark>") : t;
 };
 const fmt = (iso) => { const x = new Date(iso); return `${x.getFullYear()}.${String(x.getMonth() + 1).padStart(2, "0")}.${String(x.getDate()).padStart(2, "0")}`; };
-const tagsHtml = (tags) => (tags || []).map((t) => `<button type="button" data-tag="${esc(t)}">#${hl(t)}</button>`).join("");
+const tagsHtml = (tags) => (tags || []).map((t) => `<button type="button" data-tag="${esc(t)}" class="tag">${hl(t)}</button>`).join("");
 
 // 날짜 + 서울 날씨
 $("#today").textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
@@ -98,7 +98,7 @@ function card(p) {
     <div class="thumb">${p.cover ? `<img src="${esc(p.cover)}" alt="" loading="lazy">` : ""}</div>
     <div class="info">
       <span class="title">${p.num ? `<span class="num">${esc(p.num)}</span>` : ""}${hl(p.title)}</span>
-      ${p.excerpt ? `<span class="excerpt">${hl(p.excerpt)}</span>` : ""}
+      ${p.tags?.length ? `<span class="tags">${tagsHtml(p.tags)}</span>` : ""}
     </div>`;
   if (p.slug === current) el.classList.add("active");
   return el;
@@ -223,14 +223,21 @@ async function openPost(slug, push = true) {
     if (!figs.children.length && meta.cover) figs.innerHTML = `<figure><img src="${esc(abs(meta.cover))}" alt=""></figure>`;
     enhance(box);
 
-    body.innerHTML = `<div class="post-head"><h1>${meta.num ? `<span class="num">${esc(meta.num)}</span>` : ""}${esc(meta.title)}</h1><span class="meta">${fmt(meta.publishAt)}<span class="badge">${esc(meta.category || "Prompt")}</span></span></div>`;
+    body.innerHTML = `<div class="post-head"><h1>${meta.num ? `<span class="num">${esc(meta.num)}</span>` : ""}${esc(meta.title)}</h1><span class="meta">${fmt(meta.publishAt)}</span></div>${meta.tags?.length ? `<div class="post-tags">${meta.tags.map((t) => `<button type="button" class="tag" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}</div>` : ""}`;
     const main = document.createElement("div"); main.className = "text main-text";
-    main.append(...box.childNodes);
-    body.append(main, figs);
+    const use = document.createElement("div"); use.className = "text use-text";
+    [...box.children].forEach((n) => (n.matches("h3, .prompt") ? main : use).appendChild(n));
+    use.querySelectorAll("strong").forEach((b) => { if (b.textContent.startsWith("준비물")) b.className = "need"; });
+    if (main.querySelector(".prompt")) {
+      const msg = "↑↑↑ 프롬프트를 바로 복사해서 활용해요", hop = document.createElement("p");
+      hop.className = "hop"; hop.setAttribute("aria-label", msg);
+      hop.innerHTML = [...msg].map((c, i) => `<span aria-hidden="true" style="animation-delay:${i * 60}ms">${c === " " ? "&nbsp;" : c}</span>`).join("");
+      main.appendChild(hop);
+    }
+    body.append(main, figs, use);
     main.querySelectorAll(".prompt").forEach((w) => { if (w.querySelector("pre").scrollHeight <= 330) w.classList.add("short"); });
     const text = document.createElement("div"); text.className = "text foot-text";
     text.insertAdjacentHTML("beforeend", `<p class="ai">ai를 활용하여 생성된 컨텐츠입니다.</p>`);
-    if (meta.tags?.length) text.insertAdjacentHTML("beforeend", `<p class="tagline">${meta.tags.map((t) => `<button type="button" data-tag="${esc(t)}">#${esc(t)}</button>`).join("")}</p>`);
     body.appendChild(text);
 
     // 이전 · 다음 글
@@ -282,7 +289,7 @@ document.addEventListener("click", (e) => {
     if (current === cardEl.dataset.slug) closePanel(); else openPost(cardEl.dataset.slug);
   }
 });
-grid.addEventListener("keydown", (e) => { const c = e.target.closest(".card"); if (c && e.key === "Enter") openPost(c.dataset.slug); });
+grid.addEventListener("keydown", (e) => { const c = e.target.closest(".card"); if (c && e.key === "Enter" && !e.target.closest("button")) openPost(c.dataset.slug); });
 $("#closeBtn").onclick = () => closePanel();
 $("#contactBtn").onclick = () => current === "__contact" ? closePanel() : openContact();
 document.addEventListener("keydown", (e) => {
