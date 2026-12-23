@@ -66,7 +66,7 @@ const hl = (s) => {
 const fmt = (iso) => { const x = new Date(iso); return `${x.getFullYear()}.${String(x.getMonth() + 1).padStart(2, "0")}.${String(x.getDate()).padStart(2, "0")}`; };
 const tagsHtml = (tags) => (tags || []).map((t) => `<button type="button" data-tag="${esc(t)}" class="tag">${hl(t)}</button>`).join("");
 
-// 첫 화면: 라임 땡땡이가 포인터 쪽으로 쏠리며 커짐 (움직임이 없으면 천천히 떠도는 지점을 따라감)
+// 첫 화면: 핑크 잔점이 포인터 쪽으로 쏠리며 커짐 (움직임이 없으면 천천히 떠도는 지점을 따라감)
 {
   const hero = $("#hero"), cv = $("#dots"), cx = cv.getContext("2d");
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -77,13 +77,13 @@ const tagsHtml = (tags) => (tags || []).map((t) => `<button type="button" data-t
     if (!b.width) return;
     if (!W) { m.x = m.tx = b.width * .7; m.y = m.ty = b.height * .5; }
     W = b.width; H = b.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
-    const g = Math.max(44, Math.min(72, W / 18)); R = g * .2; dots = [];
+    const g = Math.max(20, Math.min(28, W / 48)); R = Math.max(1.1, Math.min(1.5, W / 950)); dots = [];
     for (let y = 0, row = 0; y < H + g; y += g * .8, row++)
       for (let x = row % 2 ? g / 2 : 0; x < W + g; x += g) dots.push({ hx: x, hy: y, x, y, vx: 0, vy: 0, s: 1 });
     draw();
   };
   const draw = () => {
-    cx.clearRect(0, 0, W, H); cx.fillStyle = "#d3f53c"; cx.beginPath();
+    cx.clearRect(0, 0, W, H); cx.fillStyle = "#ff5fa8"; cx.beginPath();
     for (const p of dots) { cx.moveTo(p.x + R * p.s, p.y); cx.arc(p.x, p.y, R * p.s, 0, 7); }
     cx.fill();
   };
@@ -94,8 +94,8 @@ const tagsHtml = (tags) => (tags || []).map((t) => `<button type="button" data-t
     const reach = Math.max(150, Math.min(300, W * .24));
     for (const p of dots) {
       const dx = m.x - p.hx, dy = m.y - p.hy, f = Math.exp(-(dx * dx + dy * dy) / (reach * reach * .4));
-      p.vx = (p.vx + (p.hx + dx * f * .34 - p.x) * .07) * .82; p.vy = (p.vy + (p.hy + dy * f * .34 - p.y) * .07) * .82;
-      p.x += p.vx; p.y += p.vy; p.s += (1 + f * .95 - p.s) * .12;
+      p.vx = (p.vx + (p.hx + dx * f * .2 - p.x) * .07) * .82; p.vy = (p.vy + (p.hy + dy * f * .2 - p.y) * .07) * .82;
+      p.x += p.vx; p.y += p.vy; p.s += (1 + f * .8 - p.s) * .12;
     }
     draw(); go();
   };

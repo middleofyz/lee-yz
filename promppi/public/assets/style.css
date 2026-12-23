@@ -45,7 +45,7 @@ body.split .bar { width: calc(100% - var(--panel)); }
 .searchbox input::placeholder { color: var(--muted); }
 
 /* ── 랜딩 ── */
-.hero { position: relative; margin-top: 44px; height: clamp(170px, 24cqw, 380px); overflow: hidden; display: grid; place-items: center; background: #ff5fa8; }
+.hero { position: relative; margin-top: 44px; height: clamp(170px, 24cqw, 380px); overflow: hidden; display: grid; place-items: center; background: #fff; }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .wordmark { position: relative; font-weight: 600; letter-spacing: -0.055em; line-height: .82; font-size: 15cqw; white-space: nowrap; user-select: none; pointer-events: none; }
 
