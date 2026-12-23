@@ -1,1 +1,1 @@
-{"name":"lee-yz","private":true,"type":"module","scripts":{"dev":"wrangler dev","index":"node tools/build_index.mjs"},"devDependencies":{"marked":"^15.0.12","wrangler":"^4.176.0"}}
+{"name": "lee-yz", "private": true, "type": "module", "scripts": {"dev": "wrangler dev"}, "devDependencies": {"marked": "^15.0.12", "wrangler": "^4.176.0"}}

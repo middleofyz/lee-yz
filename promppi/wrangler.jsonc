@@ -1,0 +1,16 @@
+{
+  // 프롬삐 블로그 promppi.com (lee-yz.com과 Worker·도메인 분리)
+  "name": "promppi",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // 예약 발행을 지키기 위해 글 데이터와 API는 Worker가 먼저 받음 ("/"는 www 이동용)
+    "run_worker_first": ["/", "/api/*", "/_data/*", "/p/*", "/contact"]
+  }
+  // 도메인(promppi.com, www.promppi.com)은 Worker 사용자 지정 도메인으로 연결됨
+}

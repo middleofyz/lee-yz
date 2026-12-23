@@ -1,11 +1,11 @@
-// 글(.md) 머리말을 읽어 public/promppi/_data/index.json 을 다시 만든다.
+// 글(.md) 머리말을 읽어 public/_data/index.json 을 다시 만든다.
 // 글을 추가·수정한 뒤 `node tools/build_index.mjs` 실행 → 커밋·푸시.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const dir = join(root, "public/promppi/_data/posts");
+const dir = join(root, "public/_data/posts");
 
 function parseFront(src) {
   const m = src.match(/^---\n([\s\S]*?)\n---\s*\n?([\s\S]*)$/);
@@ -49,6 +49,6 @@ for (const f of readdirSync(dir).filter((f) => f.endsWith(".md"))) {
   });
 }
 posts.sort((a, b) => Date.parse(b.publishAt) - Date.parse(a.publishAt));
-writeFileSync(join(root, "public/promppi/_data/index.json"), JSON.stringify({ updated: new Date().toISOString(), posts }, null, 1) + "\n");
+writeFileSync(join(root, "public/_data/index.json"), JSON.stringify({ updated: new Date().toISOString(), posts }, null, 1) + "\n");
 console.log(`index.json: ${posts.length}개`);
 for (const p of posts) console.log(`  ${p.publishAt}  ${p.draft ? "[초안] " : ""}${p.slug}`);

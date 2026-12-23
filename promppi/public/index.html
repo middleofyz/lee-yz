@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- 독립 사이트로 옮길 때는 이 한 줄만 "/" 로 바꾸면 됨 -->
-<base href="/promppi/">
+<base href="/">
 <title>PROMPPI — 프롬삐</title>
 <meta name="description" content="프롬삐: 바로 써먹는 이미지 생성 프롬프트 아카이브">
 <meta property="og:title" content="PROMPPI — 프롬삐">
@@ -14,7 +13,7 @@
 </head>
 <body>
 <header class="bar">
-  <nav><a id="ig" href="https://www.instagram.com/prompp.mag/" target="_blank" rel="noopener">Instagram</a><a id="shop" href="https://smartstore.naver.com/promstudio/products/13919621884?utm_source=lee-yz.com&utm_medium=referral&utm_campaign=promppi_site&utm_content=header_shop" target="_blank" rel="noopener">Shop</a></nav>
+  <nav><a id="ig" href="https://www.instagram.com/prompp.mag/" target="_blank" rel="noopener">Instagram</a><a id="shop" href="https://smartstore.naver.com/promstudio/products/13919621884?utm_source=promppi.com&utm_medium=referral&utm_campaign=promppi_site&utm_content=header_shop" target="_blank" rel="noopener">Shop</a></nav>
   <div class="right">
     <form class="searchbox" id="searchbox" role="search" onsubmit="return false">
       <button type="button" id="searchBtn" aria-label="검색 열기">
@@ -67,7 +66,7 @@
 
 <script>
 const $ = (s) => document.querySelector(s);
-const BASE = new URL(document.baseURI).pathname; // "/promppi/"
+const BASE = new URL(document.baseURI).pathname; // "/"
 const grid = $("#grid"), qEl = $("#q"), panel = $("#panel"), body = $("#panelBody");
 const PAGE = 12;
 let offset = 0, total = Infinity, loading = false, q = "", tag = "", seq = 0, current = null, cache = {};
@@ -317,6 +316,6 @@ route(false);
 if (q || tag) $("#feed").scrollIntoView();
 </script>
 <!-- Cloudflare Web Analytics: 방문 수·유입 경로(리퍼러)·국가·기기 확인용 -->
-<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "5577c364ac004aae9028390e2cf31483", "spa": true}'></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "f868434b3156416baf2b48277384c0e3", "spa": true}'></script>
 </body>
 </html>

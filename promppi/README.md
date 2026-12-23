@@ -1,0 +1,20 @@
+# promppi.com — 프롬삐 블로그
+
+| 경로 | 내용 |
+|---|---|
+| `/` | 랜딩 + 무한 스크롤 목록 + 검색 |
+| `/p/<slug>` | 목록 + 우측 분할 패널로 글 열림 |
+| `/contact` | 목록 + 우측 분할 패널로 연락처 열림 |
+
+- `public/_data/site.json`: 인스타그램·Shop 주소
+- `public/_data/contact.md`: 연락처 내용
+
+## 글 올리기 (이 폴더에서)
+1. `public/_data/posts/<slug>.md` 작성 (머리말: title, publishAt, tags, cover, excerpt, category, draft)
+2. 이미지: `public/assets/posts/<slug>/` — 글 안에서는 `assets/posts/<slug>/파일` 로 씀
+3. `node tools/build_index.mjs` → 커밋·푸시 → Cloudflare 자동 배포
+
+- 예약 발행: `publishAt` 을 미래 시각(`+09:00`)으로. 그 시각 전에는 목록·검색·주소 모두 404. 다시 배포할 필요 없음.
+- 초안: `draft: true`
+- 태그: `tags: [인물, 겨울]` — 누르면 `?tag=` 필터 화면
+- 본문의 코드 블록(```)은 '복사' 버튼이 달린 프롬프트 박스로 보임
