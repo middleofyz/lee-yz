@@ -2,7 +2,9 @@
 
 :root {
   --bg: #fff;
-  --fg: #0a0a0a;
+  --ink: #3b393e;  /* 검정 대신 쓰는 짙은 회색 */
+  --band: #dcdbdf; /* 글 화면 위 헤더 · 아래 AI 안내 배경 */
+  --fg: var(--ink);
   --muted: #8a8a8a;
   --line: #e6e6e6;
   --accent: #ff5fa2;
@@ -99,15 +101,15 @@ mark { background: var(--accent); color: #fff; padding: 0 2px; }
 /* ── 우측 분할 패널 (게시글 · 연락처) ── */
 .panel {
   position: fixed; top: 0; right: 0; bottom: 0; width: var(--panel); z-index: 30;
-  background: #f3f3f3; color: #1a1a1a; --fg: #1a1a1a; --muted: #6e6e6e; --line: #dcdcdc;
+  background: #f3f3f3; color: var(--ink); --muted: #6e6e6e; --line: #dcdcdc;
   transform: translateX(100%); transition: transform .45s var(--ease);
   display: flex; flex-direction: column;
 }
 body.split .panel { transform: none; }
-.panel-bar { flex: none; height: 41px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 var(--pad); border-bottom: 1px solid var(--line); font-size: 13px; }
+.panel-bar { flex: none; height: 41px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 var(--pad); background: var(--band); font-size: 13px; }
 .crumb-tags { flex: none; margin-right: auto; }
 .panel-bar .close { flex: none; }
-.panel-bar .crumb { min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.panel-bar .crumb { min-width: 0; color: #5b5860; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .panel-body { display: flex; flex-direction: column; flex: 1; overflow-y: auto; overscroll-behavior: contain; }
 .post-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: var(--pad); }
 .post-head h1 { font-size: clamp(18px, 1.6vw, 24px); font-weight: 500; letter-spacing: -0.02em; line-height: 1.35; }
@@ -126,16 +128,32 @@ body.split .panel { transform: none; }
 .text blockquote { border-left: 2px solid var(--accent); padding-left: 12px; color: var(--muted); }
 .text hr { border: 0; border-top: 1px solid var(--line); }
 .text code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; background: rgba(128,128,128,.18); padding: 1px 5px; border-radius: 4px; }
-.prompt { position: relative; background: #161616; color: #f2f2f2; --muted: #a0a0a0; border: 1px solid #161616; border-radius: 8px; }
-.prompt pre { white-space: pre-wrap; word-break: break-word; padding: 48px 14px 44px; font-size: 12.5px; line-height: 1.6; max-height: 340px; overflow: hidden; }
+.prompt { position: relative; background: var(--ink); color: #f2f2f2; --muted: #c3c0c8; border: 1px solid var(--ink); border-radius: 8px; }
+.prompt pre { white-space: pre-wrap; word-break: break-word; padding: 48px 14px 44px; font-size: 12.5px; line-height: 1.6; max-height: 172px; overflow: hidden; }
 .prompt.open pre { max-height: none; }
 .prompt.short pre { padding-bottom: 14px; max-height: none; }
-.prompt:not(.open):not(.short)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 110px; border-radius: 0 0 8px 8px; background: linear-gradient(transparent, #161616 70%); pointer-events: none; }
+.prompt:not(.open):not(.short)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 60px; border-radius: 0 0 8px 8px; background: linear-gradient(transparent, var(--ink) 27%); pointer-events: none; }
 .prompt .more { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 44px; font-size: 12px; color: var(--muted); }
 .prompt.short .more { display: none; }
 .prompt pre code { background: none; padding: 0; }
-.prompt .copy { position: absolute; z-index: 1; right: 8px; top: 8px; font-size: 12px; padding: 4px 14px; border: 1px solid #444; border-radius: 999px; }
+.prompt .copy { position: absolute; z-index: 1; right: 8px; top: 8px; font-size: 12px; padding: 4px 14px; border: 1px solid #77737c; border-radius: 999px; }
 .prompt .copy.done { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* 프롬프트 창이 한동안 화면에 머물면 핑크 테두리가 은은하게 빛남 */
+.prompt { transition: border-color 1.2s ease, box-shadow 1.2s ease; }
+.prompt.glow { border-color: #ff8fbf; box-shadow: 0 0 0 1px rgba(255,143,191,.55), 0 0 16px rgba(255,95,162,.22); animation: glow 3.6s 1.2s ease-in-out infinite; }
+@keyframes glow { 50% { box-shadow: 0 0 0 1px rgba(255,143,191,.75), 0 0 28px 2px rgba(255,95,162,.38); } }
+@media (prefers-reduced-motion: reduce) { .prompt.glow { animation: none; } }
+/* 인스타그램 원본 보기: 캐러셀 4장을 담은 작은 미리보기 창 */
+.text a.igwin { display: block; width: min(400px, 82%); margin: 22px auto 6px; text-decoration: none; text-align: left; background: #fff; border: 1px solid #d5d3d9; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 20px rgba(59,57,62,.13); transition: transform .3s var(--ease), box-shadow .3s, border-color .3s; }
+.igwin:hover, .igwin:focus-visible { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 12px 28px rgba(59,57,62,.2); }
+.igwin:active { transform: scale(.98); }
+.igwin .top { display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 11px; }
+.igwin .top i { width: 7px; height: 7px; border-radius: 50%; background: #d5d3d9; }
+.igwin .top i:first-child { background: var(--accent); }
+.igwin .shots { display: flex; gap: 4px; padding: 4px; background: #e9e8ec; }
+.igwin .shots img { flex: 1 1 0; min-width: 0; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 3px; }
+.igwin .go { display: flex; justify-content: space-between; padding: 8px 13px 9px; font-size: 13px; font-weight: 600; line-height: 1.5; }
+.igwin:hover .go { color: #d92b78; }
 .main-text { padding: 0 var(--pad) var(--pad); border-top: 0; }
 .main-text h3 { margin-top: 0; text-align: center; }
 .hop { text-align: center; font-size: 14px; font-weight: 600; color: #d92b78; padding: 8px 0 4px; }
@@ -148,24 +166,27 @@ body.split .panel { transform: none; }
 .foot-text { text-align: center; }
 .main-text .prompt + h3 { margin-top: 1.6em; }
 .figs:has(figure + figure) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; align-items: start; }
-.foot-text .ai { font-size: 12px; color: var(--muted); }
+.foot-text .ai { font-size: 12px; color: #5b5860; }
 .num { color: var(--muted); font-weight: 400; margin-right: .5em; }
 .text .tagline { margin-top: 2em; }
 .panel-body > * { flex: none; }
-.foot-text { padding-bottom: 28px; }
-.panel-body > .nav { margin-top: auto; display: flex; justify-content: space-between; gap: 20px; padding: 20px var(--pad) 28px; background: #ffc2dc; color: #1a1a1a; font-size: 13px; }
+.text.foot-text { margin-top: auto; padding: 22px var(--pad); background: var(--band); }
+.panel-body > .nav { display: flex; justify-content: space-between; gap: 20px; padding: 20px var(--pad) 28px; background: #ffc2dc; color: var(--ink); font-size: 13px; }
 .nav button { text-align: left; font-weight: 600; word-break: keep-all; }
 .nav button:hover { text-decoration: underline; text-underline-offset: 3px; }
 .nav button.next { text-align: right; margin-left: auto; }
 .nav span { display: block; font-size: 12px; font-weight: 400; color: #8a2c56; }
 .panel.is-contact .text { border-top: 0; font-size: 15px; padding-bottom: 32px; }
 .panel.is-contact .text h1 { font-size: clamp(36px, 5vw, 72px); font-weight: 500; letter-spacing: -0.04em; line-height: 1; margin-bottom: .6em; }
+.panel.is-contact .text ul { list-style: none; padding: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 28px; }
+.panel.is-contact .text li { display: contents; }
+.panel.is-contact .text li a { justify-self: start; overflow-wrap: anywhere; }
 .cform { display: grid; gap: 18px; padding: 0 var(--pad) 48px; }
 .cform label { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
 .cform label input, .cform textarea { width: 100%; padding: 10px 12px; font-size: 15px; color: var(--fg); background: #fff; border: 1px solid var(--line); border-radius: 8px; outline: none; }
 .cform textarea { display: block; resize: vertical; line-height: 1.6; }
 .cform label input:focus, .cform textarea:focus { border-color: var(--fg); }
-.cform button { height: 46px; font-weight: 600; color: #fff; background: #161616; border-radius: 8px; }
+.cform button { height: 46px; font-weight: 600; color: #fff; background: var(--ink); border-radius: 8px; }
 .cform button:disabled { opacity: .5; cursor: default; }
 .cform .hp { position: absolute; left: -9999px; }
 .cform .msg { min-height: 1.6em; text-align: center; }
