@@ -132,7 +132,7 @@ const tagsHtml = (tags) => (tags || []).map((t) => `<button type="button" data-t
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; go(); }).observe(hero);
 }
 
-// 첫 화면 말풍선: 타이틀에 마우스를 3번 올리거나, 글을 열지 않고 6초 머물면 몇 개씩 떠올랐다 사라짐
+// 첫 화면 말풍선: 타이틀에 마우스를 2번 올리거나, 글을 열지 않고 2초 머물면 몇 개씩 떠올랐다 사라짐
 {
   const LINES = ["🤫 쉿! 미녀들의 귀여운 스토리 비결은 여기서만 공유 💖", "🍭 재밌는 컨텐츠는 싹 다 모았어 ✨", "📋 복사해서 바로 쓸 수 있는 쉬운 프롬프트만 있어 🪄", "🎀 피드의 완성은 프롬삐와 함께 📸", "💌 하이라이트에서 원하는 프롬프트 신청해줘 🙌", "👀 오늘은 어떤 프롬프트 써볼까? 💅", "📱 오늘 스토리는 이걸로 정했다 💕"];
   const hero = $("#hero"), box = document.createElement("div"); box.className = "says"; box.setAttribute("aria-hidden", "true"); hero.append(box);
@@ -149,17 +149,17 @@ const tagsHtml = (tags) => (tags || []).map((t) => `<button type="button" data-t
       el.style.left = 12 + room * (left ? Math.random() * .3 : .7 + Math.random() * .3) + "px";
       el.style.top = 24 + (H - 48 - el.offsetHeight) * (row / (n - 1)) + "px";
       el.style.setProperty("--tail", left ? "22%" : "74%");
-      el.style.animationDelay = i * .55 + "s";
+      el.style.animationDelay = i * .2 + "s";
       el.addEventListener("animationend", () => el.remove());
     });
   };
   hero.addEventListener("pointerenter", (e) => {
     if (e.pointerType !== "mouse") return;
     const t = Date.now(); hovers = hovers.filter((x) => t - x < 10000).concat(t);
-    if (hovers.length >= 3) show();
+    if (hovers.length >= 2) show();
   });
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; still = 0; }, { threshold: .5 }).observe(hero);
-  setInterval(() => { if (current || !seen || document.hidden || box.childElementCount) still = 0; else if (++still >= 6) show(); }, 1000);
+  setInterval(() => { if (current || !seen || document.hidden || box.childElementCount) still = 0; else if (++still >= 4) show(); }, 500);
 }
 
 // 사이트 설정 (인스타 주소 등)
@@ -260,7 +260,7 @@ function enhance(box) {
     wrap.appendChild(more);
     const b = document.createElement("button"); b.className = "copy"; b.type = "button"; b.textContent = "복사";
     b.onclick = async () => {
-      try { await navigator.clipboard.writeText(pre.textContent.trim()); b.textContent = "복사됨"; b.classList.add("done"); }
+      try { await navigator.clipboard.writeText(pre.textContent.trim()); b.textContent = "복사됨"; b.classList.add("done"); wrap.classList.add("copied"); }
       catch { b.textContent = "길게 눌러 복사"; }
       setTimeout(() => { b.textContent = "복사"; b.classList.remove("done"); }, 1600);
     };
@@ -268,6 +268,19 @@ function enhance(box) {
   });
   box.querySelectorAll("a[href^='http']").forEach((a) => { a.target = "_blank"; a.rel = "noopener"; });
 }
+
+// 1초 동안 조작이 없으면 보이는 프롬프트 창을 강조. 움직이면 다시 기다림. 복사했거나 펼친 창은 제외
+let nudgeT;
+function armNudge() {
+  clearTimeout(nudgeT);
+  body.querySelectorAll(".prompt.nudge").forEach((w) => w.classList.remove("nudge"));
+  nudgeT = setTimeout(() => {
+    const top = body.getBoundingClientRect().top;
+    const w = [...body.querySelectorAll(".prompt:not(.open):not(.copied)")].find((x) => { const r = x.getBoundingClientRect(); return r.top >= top - 20 && r.bottom <= innerHeight + 20; });
+    if (current && w) w.classList.add("nudge");
+  }, 1000);
+}
+["input", "pointerdown", "keydown", "touchstart", "wheel", "scroll"].forEach((ev) => document.addEventListener(ev, armNudge, { passive: true, capture: true }));
 
 // 인스타그램 링크 → 미리보기 창 버튼. 카드 이미지 주소는 md 링크의 제목 칸에 띄어쓰기로 적는다
 function igWindow(use) {
@@ -347,7 +360,7 @@ async function openPost(slug, push = true) {
     }
     body.append(main, figs, use);
     main.querySelectorAll(".prompt").forEach((w) => { w.classList.add("short"); if (w.querySelector("pre").offsetHeight > 84) w.classList.remove("short"); });
-    igWindow(use); evenFigs(figs);
+    igWindow(use); evenFigs(figs); armNudge();
     const text = document.createElement("div"); text.className = "text foot-text";
     text.insertAdjacentHTML("beforeend", `<p class="ai">ai를 활용하여 생성된 컨텐츠입니다.</p>`);
     body.appendChild(text);

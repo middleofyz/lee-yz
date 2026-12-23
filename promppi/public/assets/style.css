@@ -48,9 +48,9 @@ body.split .bar { width: calc(100% - var(--panel)); }
 
 /* 떠올랐다 사라지는 말풍선 */
 .says { position: absolute; inset: 0; pointer-events: none; }
-.say { position: absolute; max-width: calc(100% - 24px); padding: 6px 15px; font-size: clamp(12px, 1.9cqw, 15px); font-weight: 600; line-height: 1.45; text-align: center; word-break: keep-all; color: var(--ink); background: #dcf95a; border: 1.5px solid #ff5fa8; border-radius: 18px; box-shadow: 0 4px 14px rgba(59,57,62,.14); opacity: 0; animation: say 5s ease-in-out both; }
+.say { position: absolute; max-width: calc(100% - 24px); padding: 6px 15px; font-size: clamp(12px, 1.9cqw, 15px); font-weight: 600; line-height: 1.45; text-align: center; word-break: keep-all; color: var(--ink); background: #dcf95a; border: 1.5px solid #ff5fa8; border-radius: 18px; box-shadow: 0 4px 14px rgba(59,57,62,.14); opacity: 0; animation: say 2.8s ease-out both; }
 .say::after { content: ""; position: absolute; left: var(--tail); bottom: -6px; width: 9px; height: 9px; background: inherit; border: solid #ff5fa8; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) skew(12deg, 12deg); }
-@keyframes say { 0% { opacity: 0; transform: translateY(26px) scale(.86); } 12% { opacity: 1; transform: translateY(8px) scale(1.02); } 18% { transform: translateY(5px) scale(1); } 78% { opacity: 1; transform: translateY(-9px); } 100% { opacity: 0; transform: translateY(-22px) scale(.97); } }
+@keyframes say { 0% { opacity: 0; transform: translateY(40px) scale(.7); } 9% { opacity: 1; transform: translateY(-4px) scale(1.07); } 16% { transform: translateY(6px) scale(.97); } 23% { transform: translateY(0) scale(1); } 82% { opacity: 1; transform: translateY(-14px); } 100% { opacity: 0; transform: translateY(-36px) scale(.92); } }
 @keyframes say-calm { 15%, 80% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .say { animation-name: say-calm; } }
 
@@ -151,6 +151,10 @@ body.split .panel { transform: none; }
 .prompt pre code { background: none; padding: 0; }
 .prompt .copy { position: absolute; z-index: 1; right: 8px; top: 8px; font-size: 12px; padding: 4px 14px; border: 1px solid #77737c; border-radius: 999px; }
 .prompt .copy.done { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* 1초 동안 조작이 없으면 프롬프트 창을 세 번 강조 (투스노트 팀사이트 '건너뛰기' 버튼과 같은 움직임) */
+.prompt.nudge { animation: nudge 1.2s ease-in-out 3; }
+@keyframes nudge { 0%, 100% { transform: scale(1); filter: none; box-shadow: 0 0 0 0 rgba(59,57,62,0); } 45% { transform: scale(1.022); filter: brightness(1.12); box-shadow: 0 0 0 8px rgba(59,57,62,.22), 0 8px 22px rgba(59,57,62,.34); } }
+@media (prefers-reduced-motion: reduce) { .prompt.nudge { animation: none; outline: 3px solid rgba(59,57,62,.35); } }
 /* 인스타그램 원본 보기: 캐러셀 4장을 담은 작은 미리보기 창 */
 .text a.igwin { display: block; width: min(400px, 82%); margin: var(--gap) auto 0; text-decoration: none; text-align: left; background: #fff; border: 1px solid #d5d3d9; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 20px rgba(59,57,62,.13); transition: transform .3s var(--ease), box-shadow .3s, border-color .3s; }
 .igwin:hover, .igwin:focus-visible { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 12px 28px rgba(59,57,62,.2); }
