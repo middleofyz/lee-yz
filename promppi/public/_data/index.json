@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23T02:31:27.519Z",
+ "updated": "2026-12-23T02:50:24.758Z",
  "posts": [
   {
    "slug": "0020",
@@ -96,8 +96,8 @@
    ],
    "cover": "assets/posts/0014/3.jpg",
    "excerpt": "GPT나 제미나이에 위 프롬프트만 입력하면 돼요.",
-   "draft": true,
-   "text": "커스텀 프롬프트 GPT 추천 프롬프트 Generate one single image. Analyze the ongoing conversation history and infer the user's favorite colors, aesthetic taste, hobbies, and interests. Use that inferred profile to choose the color palette and 12 keyword objects yourself — do NOT ask the user or leave anything blank. ━━━━━━━━━━━━━━━━━━━━ 🔮 GRID LAYOUT ━━━━━━━━━━━━━━━━━━━━ One image, 3 columns x 4 rows = 12 separate circular photos, for Instagram highlight covers. All 12 circles same exact size, evenly spaced, equal margins, consistent lighting/finish across the set. ━━━━━━━━━━━━━━━━━━━━ 🐟 FRAMING (per circle) ━━━━━━━━━━━━━━━━━━━━ Each circle shows ONE keyword object shot as if through a fisheye/spherical lens — object fills the circle, subtle barrel distortion and slight warping near the circle's edge, like viewing through a glass orb. ━━━━━━━━━━━━━━━━━━━━ ✨ COLOR & LIGHT EFFECT ━━━━━━━━━━━━━━━━━━━━ Clear, glossy, glass bead like color rendering using the inferred palette above — saturated but soft, translucent glassy sheen. Sparkling light bloom / bokeh highlights and soft specular glints on each circle. ━━━━━━━━━━━━━━━━━━━━ 🤍 BACKGROUND ━━━━━━━━━━━━━━━━━━━━ Solid white, only inside each circle's edge. Sharp, crisp circular boundary (no soft feather) so each circle can be cleanly cut out individually. ━━━━━━━━━━━━━━━━━━━━ 📷 PHOTO SPECS ━━━━━━━━━━━━━━━━━━━━ Quality: 4K ultra high resolution, sharp and crisp. Do NOT add any text, watermarks, numbers, or labels anywhere in the image. 🪄 GPT나 제미나이에 위 프롬프트만 입력하면 돼요. 🔮 키워드는 하이라이트 주제나 취향, 색감 등 평소 좋아하는 단어를 조합해 보세요. 인스타그램 원본 보기"
+   "draft": false,
+   "text": "GPT 추천 프롬프트 Generate one single image. Analyze the ongoing conversation history and infer the user's favorite colors, aesthetic taste, hobbies, and interests. Use that inferred profile to choose the color palette and 12 keyword objects yourself — do NOT ask the user or leave anything blank. ━━━━━━━━━━━━━━━━━━━━ 🔮 GRID LAYOUT ━━━━━━━━━━━━━━━━━━━━ One image, 3 columns x 4 rows = 12 separate circular photos, for Instagram highlight covers. All 12 circles same exact size, evenly spaced, equal margins, consistent lighting/finish across the set. ━━━━━━━━━━━━━━━━━━━━ 🐟 FRAMING (per circle) ━━━━━━━━━━━━━━━━━━━━ Each circle shows ONE keyword object shot as if through a fisheye/spherical lens — object fills the circle, subtle barrel distortion and slight warping near the circle's edge, like viewing through a glass orb. ━━━━━━━━━━━━━━━━━━━━ ✨ COLOR & LIGHT EFFECT ━━━━━━━━━━━━━━━━━━━━ Clear, glossy, glass bead like color rendering using the inferred palette above — saturated but soft, translucent glassy sheen. Sparkling light bloom / bokeh highlights and soft specular glints on each circle. ━━━━━━━━━━━━━━━━━━━━ 🤍 BACKGROUND ━━━━━━━━━━━━━━━━━━━━ Solid white, only inside each circle's edge. Sharp, crisp circular boundary (no soft feather) so each circle can be cleanly cut out individually. ━━━━━━━━━━━━━━━━━━━━ 📷 PHOTO SPECS ━━━━━━━━━━━━━━━━━━━━ Quality: 4K ultra high resolution, sharp and crisp. Do NOT add any text, watermarks, numbers, or labels anywhere in the image. 🪄 GPT나 제미나이에 위 프롬프트만 입력하면 돼요. 💡 GPT와 나눈 대화를 바탕으로 색감과 키워드를 알아서 골라줘요. 인스타그램 원본 보기"
   },
   {
    "slug": "0013",
