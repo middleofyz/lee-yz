@@ -76,7 +76,9 @@ function openSlides(slides, title, start = 0) {
   const prev = h("button", { type: "button", className: "side prev", ariaLabel: "이전 슬라이드", onclick: () => go(i - 1) });
   const next = h("button", { type: "button", className: "side next", ariaLabel: "다음 슬라이드", onclick: () => go(i + 1) });
   const close = button("닫기 ✕", "x", () => dlg.close());
-  const dlg = h("dialog", { className: "slides", ariaLabel: title }, h("div", { className: "stage" }, img, prev, next, num, close));
+  // 세로 화면에서만 보인다. 처음에는 세로 그대로, 누르면 90도 돌려 화면을 채운다
+  const turn = h("button", { type: "button", className: "turn", title: "슬라이드 회전", ariaLabel: "슬라이드 회전", innerHTML: icon("M20 5v5h-5M19.4 10A8 8 0 1 0 20 14"), onclick: () => turn.setAttribute("aria-pressed", dlg.classList.toggle("turned")) });
+  const dlg = h("dialog", { className: "slides", ariaLabel: title }, h("div", { className: "stage" }, img, prev, next, num, turn, close));
   const go = (n) => {
     if (n < 0 || n >= slides.length) return;
     i = n; img.src = slides[i]; img.alt = `${title} ${i + 1}쪽`; num.textContent = `${i + 1} / ${slides.length}`;
@@ -89,10 +91,12 @@ function openSlides(slides, title, start = 0) {
     if (d) { e.preventDefault(); go(i + d); }
     if (e.key === "Home") go(0); if (e.key === "End") go(slides.length - 1);
   });
-  // 휴대폰을 세로로 들면 화면을 돌려 채우므로 미는 방향도 세로가 된다
+  // 돌려서 볼 때는 미는 방향도 함께 돌아간다
   const at = (e) => (getComputedStyle(dlg).getPropertyValue("--turn").trim() === "1" ? e.changedTouches[0].clientY : e.changedTouches[0].clientX);
-  dlg.addEventListener("touchstart", (e) => { x0 = e.touches.length === 1 ? at(e) : null; }, { passive: true });
-  dlg.addEventListener("touchend", (e) => { if (x0 == null) return; const d = at(e) - x0; x0 = null; if (Math.abs(d) > 50) { e.preventDefault(); go(i + (d < 0 ? 1 : -1)); } });
+  dlg.addEventListener("touchstart", (e) => { x0 = e.touches.length === 1 && !(visualViewport?.scale > 1) ? at(e) : null; }, { passive: true });
+  // 한 손가락 밀기가 뒤 화면을 움직이면 바로 다음 누르기가 무시되므로 막는다. 두 손가락 확대는 그대로
+  dlg.addEventListener("touchmove", (e) => { if (e.touches.length === 1 && e.cancelable && !(visualViewport?.scale > 1)) e.preventDefault(); }, { passive: false });
+  dlg.addEventListener("touchend", (e) => { if (x0 == null) return; const d = at(e) - x0; x0 = null; if (Math.abs(d) > 50) { if (e.cancelable) e.preventDefault(); go(i + (d < 0 ? 1 : -1)); } });
   const root = document.documentElement, onFull = () => { if (!document.fullscreenElement) dlg.close(); };
   dlg.addEventListener("close", () => { document.removeEventListener("fullscreenchange", onFull); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); dlg.remove(); });
   go(start); document.body.append(dlg);

@@ -212,7 +212,7 @@ body.split .panel { transform: none; }
 .guide .primary { margin-top: 24px; background: #f2f2f2; color: #0a0a0a; }
 .guide .line { background: #1f1f1f; }
 .guide .primary:hover { background: #fff; } .guide .line:hover { background: #2c2c2c; }
-.guide :is(button, a):focus-visible, .slides .x:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.guide :is(button, a):focus-visible, .slides :is(.x, .turn):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .quiz .step-of { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
 .panes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 18px; }
 .pane img { width: 100%; border-radius: 8px; }
@@ -298,17 +298,21 @@ body.split .panel { transform: none; }
 .lab-num div:first-child { grid-column: 1 / -1; } .lab-num dt { font-size: 14px; color: #6a6a66; }
 .lab-num dd { font-size: 24px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .lab-num div:first-child dd { font-size: 52px; }
 
-/* 슬라이드 전체 화면. 휴대폰을 세로로 들면 90도 돌려 화면을 채운다 */
-.slides { --turn: 0; position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; color: #fff; overflow: hidden; touch-action: pinch-zoom; }
+/* 슬라이드 전체 화면. 세로 화면에서는 회전 버튼으로 90도 돌려 볼 수 있다 */
+.slides { --turn: 0; overscroll-behavior: contain; position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; color: #fff; overflow: hidden; touch-action: pinch-zoom; }
 .slides .stage { position: absolute; top: 50%; left: 50%; width: 100vw; height: 100dvh; transform: translate(-50%, -50%); }
 .slides img { width: 100%; height: 100%; object-fit: contain; }
 .slides .side { position: absolute; top: 0; bottom: 0; width: 50%; -webkit-tap-highlight-color: transparent; outline: none; }
 .slides .prev { left: 0; cursor: w-resize; } .slides .next { right: 0; cursor: e-resize; } .slides .side:disabled { cursor: default; }
 .slides :is(.x, .num-of) { position: absolute; padding: 8px 14px; border-radius: 999px; background: rgba(0,0,0,.72); font-size: 14px; line-height: 20px; }
 .slides .x { top: 14px; right: 14px; } .slides .num-of { bottom: 14px; right: 14px; font-variant-numeric: tabular-nums; pointer-events: none; }
-@media (orientation: portrait) and (pointer: coarse) and (max-width: 800px) {
-  .slides { --turn: 1; }
-  .slides .stage { width: 100dvh; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); }
+.slides * { touch-action: pinch-zoom; }
+.slides .turn { display: none; position: absolute; bottom: 12px; left: 14px; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: #2c2c2c; }
+.slides .turn svg { width: 24px; height: 24px; }
+@media (orientation: portrait) {
+  .slides .turn { display: grid; }
+  .slides.turned { --turn: 1; }
+  .slides.turned .stage { width: 100dvh; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); }
 }
 @media (max-width: 800px) {
   .steps { gap: 0; justify-content: space-between; }
