@@ -132,6 +132,36 @@ const tagsHtml = (tags) => (tags || []).map((t) => `<button type="button" data-t
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; go(); }).observe(hero);
 }
 
+// 첫 화면 말풍선: 타이틀에 마우스를 3번 올리거나, 글을 열지 않고 6초 머물면 몇 개씩 떠올랐다 사라짐
+{
+  const LINES = ["🤫 쉿! 미녀들의 귀여운 스토리 비결은 여기서만 공유 💖", "🍭 재밌는 컨텐츠는 싹 다 모았어 ✨", "📋 복사해서 바로 쓸 수 있는 쉬운 프롬프트만 있어 🪄", "🎀 피드의 완성은 프롬삐와 함께 📸", "💌 하이라이트에서 원하는 프롬프트 신청해줘 🙌", "👀 오늘은 어떤 프롬프트 써볼까? 💅", "📱 오늘 스토리는 이걸로 정했다 💕"];
+  const hero = $("#hero"), box = document.createElement("div"); box.className = "says"; box.setAttribute("aria-hidden", "true"); hero.append(box);
+  let bag = [], hovers = [], still = 0, seen = true;
+  const show = () => {
+    if (box.childElementCount) return;
+    still = 0; hovers = [];
+    const W = hero.clientWidth, H = hero.clientHeight, n = H < 210 ? 2 : 3, side = Math.random() < .5;
+    const rows = [...Array(n).keys()].sort(() => Math.random() - .5);
+    rows.forEach((row, i) => {
+      if (!bag.length) bag = [...LINES].sort(() => Math.random() - .5);
+      const el = document.createElement("span"); el.className = "say"; el.textContent = bag.pop(); box.append(el);
+      const room = Math.max(0, W - el.offsetWidth - 24), left = (row % 2 === 0) === side;
+      el.style.left = 12 + room * (left ? Math.random() * .3 : .7 + Math.random() * .3) + "px";
+      el.style.top = 24 + (H - 48 - el.offsetHeight) * (row / (n - 1)) + "px";
+      el.style.setProperty("--tail", left ? "22%" : "74%");
+      el.style.animationDelay = i * .55 + "s";
+      el.addEventListener("animationend", () => el.remove());
+    });
+  };
+  hero.addEventListener("pointerenter", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const t = Date.now(); hovers = hovers.filter((x) => t - x < 10000).concat(t);
+    if (hovers.length >= 3) show();
+  });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; still = 0; }, { threshold: .5 }).observe(hero);
+  setInterval(() => { if (current || !seen || document.hidden || box.childElementCount) still = 0; else if (++still >= 6) show(); }, 1000);
+}
+
 // 사이트 설정 (인스타 주소 등)
 let site = {};
 fetch("_data/site.json").then((r) => r.json()).then((s) => { site = s; if (s.instagram) $("#ig").href = s.instagram; if (s.shop) $("#shop").href = s.shop; }).catch(() => {});
