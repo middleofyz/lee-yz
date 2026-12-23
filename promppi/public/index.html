@@ -15,13 +15,6 @@
 <header class="bar">
   <nav><a id="ig" href="https://www.instagram.com/prompp.mag/" target="_blank" rel="noopener">Instagram</a><a id="shop" href="https://smartstore.naver.com/promstudio/products/13919621884?utm_source=promppi.com&utm_medium=referral&utm_campaign=promppi_site&utm_content=header_shop" target="_blank" rel="noopener">Shop</a></nav>
   <div class="right">
-    <form class="searchbox" id="searchbox" role="search" onsubmit="return false">
-      <button type="button" id="searchBtn" aria-label="검색 열기">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5.2"/><path d="M11 11l3.6 3.6" stroke-linecap="round"/></svg>
-      </button>
-      <span class="label" id="searchLabel">Search</span>
-      <input id="q" type="search" placeholder="프롬프트·키워드 검색" autocomplete="off" aria-label="검색어">
-    </form>
     <button type="button" id="contactBtn">Contact</button>
   </div>
 </header>
@@ -53,7 +46,7 @@
 <script>
 const $ = (s) => document.querySelector(s);
 const BASE = new URL(document.baseURI).pathname; // "/"
-const grid = $("#grid"), qEl = $("#q"), q2 = $("#q2"), panel = $("#panel"), body = $("#panelBody");
+const grid = $("#grid"), q2 = $("#q2"), panel = $("#panel"), body = $("#panelBody");
 const PAGE = 12;
 let offset = 0, total = Infinity, loading = false, q = "", tag = "", sort = "", tags = [], seq = 0, current = null, cache = {};
 
@@ -186,8 +179,7 @@ function renderFilters() {
   bar.innerHTML = ["", ...new Set([...tags, ...(tag ? [tag] : [])])].map((t) => `<button type="button" class="tag${t === tag ? " on" : ""}" aria-pressed="${t === tag}" data-tag="${esc(t)}">${esc(t || "전체")}</button>`).join("");
   bar.scrollLeft = x;
   document.querySelectorAll("#sort button").forEach((b) => { const on = b.dataset.sort === sort; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
-  for (const el of [qEl, q2]) if (el !== document.activeElement) el.value = q;
-  $("#searchbox").classList.toggle("open", !!q || document.activeElement === qEl);
+  if (q2 !== document.activeElement) q2.value = q;
 }
 
 function reset(scroll = false) {
@@ -356,18 +348,13 @@ grid.addEventListener("keydown", (e) => { const c = e.target.closest(".card"); i
 $("#closeBtn").onclick = () => closePanel();
 $("#contactBtn").onclick = () => current === "__contact" ? closePanel() : openContact();
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { if ($("#searchbox").classList.contains("open") && document.activeElement === qEl) closeSearch(); else if (current) closePanel(); }
+  if (e.key === "Escape" && current) closePanel();
 });
 window.addEventListener("popstate", () => route(false));
 
-// 검색 (우측 상단)
-function openSearch() { $("#searchbox").classList.add("open"); qEl.focus(); }
-function closeSearch() { if (!qEl.value) $("#searchbox").classList.remove("open"); qEl.blur(); }
-$("#searchBtn").onclick = () => $("#searchbox").classList.contains("open") && !qEl.value ? closeSearch() : openSearch();
-$("#searchLabel").onclick = openSearch;
-qEl.addEventListener("blur", () => { if (!qEl.value) $("#searchbox").classList.remove("open"); });
+// 검색 (목록 상단)
 let timer;
-for (const el of [qEl, q2]) {
+for (const el of [q2]) {
   const run = () => { clearTimeout(timer); const v = el.value.trim(); if (v !== q) { q = v; reset(true); } };
   el.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 250); });
   el.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) run(); });
@@ -386,8 +373,7 @@ function route(push) {
   const sp = new URLSearchParams(location.search);
   const nq = sp.get("q") || "", nt = sp.get("tag") || "", ns = sp.get("sort") === "old" ? "old" : "";
   if (nq !== q || nt !== tag || ns !== sort || !grid.childElementCount) {
-    q = nq; tag = nt; sort = ns; qEl.value = q2.value = q;
-    if (q) $("#searchbox").classList.add("open");
+    q = nq; tag = nt; sort = ns; q2.value = q;
     seq++; offset = 0; total = Infinity; loading = false; grid.innerHTML = ""; renderFilters(); more();
   }
   if (rest.startsWith("p/")) openPost(decodeURIComponent(rest.slice(2)), push);

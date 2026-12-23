@@ -35,14 +35,6 @@ body.split .bar { width: calc(100% - var(--panel)); }
 .bar a, .bar button { line-height: 20px; }
 .bar .right { margin-left: auto; display: flex; gap: 18px; align-items: center; }
 .bar .on { text-decoration: underline; text-underline-offset: 3px; }
-.searchbox { display: flex; align-items: center; gap: 6px; }
-.searchbox button { display: flex; align-items: center; height: 20px; }
-.searchbox svg { width: 13px; height: 13px; flex: none; display: block; }
-.searchbox .label { cursor: pointer; }
-.searchbox input { width: 0; padding: 0; outline: none; border-bottom: 1px solid transparent; transition: width .3s ease; }
-.searchbox.open input { width: min(220px, 36vw); border-bottom-color: currentColor; padding: 1px 0; }
-.searchbox.open .label { display: none; }
-.searchbox input::placeholder { color: var(--muted); }
 
 /* ── 랜딩 ── */
 .hero { position: relative; margin-top: 44px; height: clamp(170px, 24cqw, 380px); overflow: hidden; display: grid; place-items: center; background: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -171,7 +163,7 @@ body.split .panel { transform: none; }
 .panel.is-contact .text h1 { font-size: clamp(36px, 5vw, 72px); font-weight: 500; letter-spacing: -0.04em; line-height: 1; margin-bottom: .6em; }
 
 @media (max-width: 800px) {
-  .q2, .searchbox input { font-size: 16px; }
+  .q2 { font-size: 16px; }
   :root { --panel: 100vw; }
   body.split { overflow: hidden; }
   body.split .main, body.split .bar { width: 100%; }
