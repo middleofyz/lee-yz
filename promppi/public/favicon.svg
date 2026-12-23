@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <defs><path id="b" d="M10 23C10 14.5 13.5 11 18.5 11S27 14.5 27 21V34C27 40.5 23.5 44 18.5 44S10 40.5 10 32Z"/>
-  <g id="pp"><use href="#b" fill="#d3f53c" stroke="#d3f53c" stroke-width="15.5"/><path d="M10 2V62" stroke="#d3f53c" stroke-width="16"/><use href="#b" stroke="#ff4f9f" stroke-width="9.5"/><path d="M10 5V59" stroke="#ff4f9f" stroke-width="10"/></g></defs>
-  <use href="#pp"/><use href="#pp" x="27"/>
-</svg>
