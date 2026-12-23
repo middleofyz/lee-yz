@@ -45,7 +45,7 @@ const $ = (s) => document.querySelector(s);
 const BASE = new URL(document.baseURI).pathname; // "/"
 const KINDS = ["work", "info"]; // 왼쪽 작업 · 오른쪽 정보
 const lanes = $("#lanes"), q2 = $("#q2"), panel = $("#panel"), body = $("#panelBody");
-let loaded = false, q = "", tag = "", sort = "", tags = [], seq = 0, current = null, step = "", cache = {};
+let loaded = false, q = "", tag = "", sort = "", tags = [], seq = 0, current = null, step = "", cache = {}, leaveGuide = null;
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const hl = (s) => {
@@ -134,7 +134,7 @@ function openPanel() {
   body.scrollTop = 0;
 }
 function closePanel(push = true) {
-  current = null; step = "";
+  current = null; step = ""; endGuide();
   document.body.classList.remove("split"); panel.setAttribute("aria-hidden", "true");
   document.querySelectorAll(".card.active").forEach((c) => c.classList.remove("active"));
   $("#contactBtn").classList.remove("on");
@@ -165,8 +165,10 @@ function enhance(box) {
   box.querySelectorAll("a[href^='http']").forEach((a) => { a.target = "_blank"; a.rel = "noopener"; });
 }
 
+function endGuide() { leaveGuide?.(); leaveGuide = null; }
+
 async function openPost(slug, push = true, at = "") {
-  current = slug; step = at;
+  current = slug; step = at; endGuide();
   $("#contactBtn").classList.remove("on");
   panel.classList.remove("is-contact");
   document.querySelectorAll(".card").forEach((c) => c.classList.toggle("active", c.dataset.slug === slug));
@@ -213,7 +215,7 @@ async function openPost(slug, push = true, at = "") {
       if (current !== slug) return;
       const root = document.createElement("div"); root.className = "guide";
       body.append(root);
-      renderGuide(root, guide, { slug, title: meta.title, step, onStep: (s) => { step = s; syncUrl(); } });
+      leaveGuide = renderGuide(root, guide, { slug, title: meta.title, step, onStep: (s) => { step = s; syncUrl(); } });
     }
     box.querySelectorAll(".prompt").forEach((w) => { w.classList.add("short"); if (w.querySelector("pre").offsetHeight > 84) w.classList.remove("short"); });
 
@@ -238,7 +240,7 @@ async function openPost(slug, push = true, at = "") {
 async function openContact(push = true) {
   await siteReady;
   if (!site.email) { closePanel(push); return; }
-  current = "__contact"; step = "";
+  current = "__contact"; step = ""; endGuide();
   document.querySelectorAll(".card.active").forEach((c) => c.classList.remove("active"));
   $("#contactBtn").classList.add("on");
   panel.classList.add("is-contact");

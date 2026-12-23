@@ -183,10 +183,25 @@ body.split .panel { transform: none; }
 .steps button { flex: none; padding: 12px 0; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .steps button:hover { color: var(--fg); }
 .steps button[aria-current] { color: var(--fg); border-color: var(--fg); }
-.step { padding: var(--gap) var(--pad) calc(var(--gap) * 2.4); }
-.step.start { min-height: 78dvh; }
-.step.end { min-height: calc(100dvh - 140px); }
-.step h2 { font-size: clamp(21px, 1.9vw, 28px); font-weight: 600; line-height: 1.35; letter-spacing: -.02em; margin-bottom: 22px; }
+/* 단계 하나가 탭과 아래 버튼 사이를 한 쪽으로 꽉 채운다. --page·--head는 guide.js가 잰 높이 */
+.step { display: flex; flex-direction: column; min-height: var(--page); padding: clamp(22px, 4.5dvh, 46px) var(--pad); }
+.steps + .step { min-height: calc(var(--page) - var(--head)); }
+.step > * { transition: opacity .5s ease, transform .65s var(--ease); }
+.guide:not(.live) .step > * { transition: none; }
+.step.below > * { opacity: 0; transform: translateY(72px); }
+.step.above > * { opacity: 0; transform: translateY(-48px); }
+.step > .dict { margin-block: auto; }
+.step.try { padding-bottom: 72px; }
+.post-head:has(+ .guide) { padding-bottom: 14px; }
+@media (max-height: 820px) { .step .opt { min-height: 44px; padding-block: 9px; } .step .opts { gap: 6px; margin-top: 8px; } .step .panes { margin-top: 12px; } }
+@media (prefers-reduced-motion: reduce) { .step > * { transition: none; transform: none !important; } }
+@media (pointer: coarse) {
+  .panel-body.paged { scroll-snap-type: y mandatory; scroll-padding: var(--tabs) 0 var(--bar); }
+  .step { scroll-snap-align: start; scroll-snap-stop: always; }
+  .steps + .step { scroll-margin-top: var(--head); }
+  .paged > .nav { scroll-snap-align: end; }
+}
+.step h2 { font-size: clamp(21px, 1.9vw, 28px); font-weight: 600; line-height: 1.35; letter-spacing: -.02em; margin-bottom: clamp(12px, 2dvh, 22px); }
 .step h3 { font-size: clamp(17px, 1.4vw, 20px); font-weight: 600; line-height: 1.5; letter-spacing: -.01em; outline: none; }
 /* 언제든 다음 단계로 갈 수 있게 아래에 늘 보이는 작은 버튼 */
 .step-nav { position: sticky; bottom: 0; z-index: 3; margin-top: auto; display: flex; justify-content: space-between; padding: 4px calc(var(--pad) - 10px); background: #0a0a0a; border-top: 1px solid var(--line); }
@@ -201,7 +216,7 @@ body.split .panel { transform: none; }
 .quiz .step-of { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
 .panes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 18px; }
 .pane img { width: 100%; border-radius: 8px; }
-.pane .lab-stage { margin: 0; height: clamp(170px, 15vw, 240px); }
+.pane .lab-stage { margin: 0; height: clamp(130px, 23dvh, 240px); }
 .pane:not(:only-child) .lab-stage > * { zoom: .82; }
 .pane figcaption { min-height: 28px; padding-top: 6px; font-size: 13px; color: var(--muted); }
 .ask { margin-top: 10px; padding: 16px; border-radius: 8px; background: #1a1a1a; font-size: 15px; line-height: 1.9; }
@@ -297,7 +312,7 @@ body.split .panel { transform: none; }
 }
 @media (max-width: 800px) {
   .steps { gap: 0; justify-content: space-between; }
-  .pane .lab-stage { height: 150px; }
+  .pane .lab-stage { height: clamp(120px, 18dvh, 150px); }
   .pane:not(:only-child) .lab-stage > * { zoom: .56; }
   .dict .acts { top: 10px; right: 12px; gap: 18px; }
   .slide { grid-template-columns: 84px minmax(0, 1fr) 62px; gap: 10px; }

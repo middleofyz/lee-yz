@@ -5,6 +5,7 @@ import { lab, view } from "./labs.js";
 const h = (tag, props = {}, ...kids) => { const el = Object.assign(document.createElement(tag), props); el.append(...kids.filter((k) => k != null)); return el; };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const rich = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const button = (text, cls, onclick) => h("button", { type: "button", className: cls, textContent: text, onclick });
 
 const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -132,22 +133,59 @@ export function renderGuide(root, data, { slug, title, step, onStep }) {
   const scroller = root.closest(".panel-body");
   const tabs = h("nav", { className: "steps", ariaLabel: "단계" });
   const prev = button("← 이전 단계", "", () => go(at - 1)), next = button("다음 단계 →", "", () => go(at + 1));
-  let at = -1;
-  const go = (n, smooth = true) => scroller.scrollTo({ top: scroller.scrollTop + steps[n].el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - tabs.offsetHeight, behavior: smooth ? "smooth" : "instant" });
+  const bar = h("div", { className: "step-nav" }, prev, next);
+  let at = -1, lock = 0, fitted = true;
+  // 탭과 아래 버튼 사이, 단계 한 쪽이 보이는 영역
+  const area = () => { const r = scroller.getBoundingClientRect(); return { top: r.top + tabs.offsetHeight, bottom: r.bottom - bar.offsetHeight }; };
+  const move = (top, smooth) => { lock = performance.now() + (smooth ? 750 : 0); scroller.scrollTo({ top, behavior: smooth ? "smooth" : "instant" }); };
+  const go = (n, smooth = !calm) => move(n ? scroller.scrollTop + steps[n].el.getBoundingClientRect().top - area().top : 0, smooth);
   steps.forEach((s, n) => { s.tab = button(s.name, "", () => go(n)); tabs.append(s.tab); });
-  // 화면 위쪽 40% 선을 지난 마지막 단계가 지금 단계
+
+  // 지금 단계 표시(화면 위쪽 40% 선 기준)와, 지나가는 단계는 사라지고 다음 단계는 떠오르는 효과
   const spy = () => {
-    if (!root.isConnected) { scroller.removeEventListener("scroll", spy); return; }
-    const line = scroller.getBoundingClientRect().top + scroller.clientHeight * .4;
-    let n = Math.max(0, steps.findLastIndex((s) => s.el.getBoundingClientRect().top <= line));
+    const { top, bottom } = area(), size = bottom - top, box = steps.map((s) => s.el.getBoundingClientRect());
+    steps.forEach((s, k) => { s.el.classList.toggle("below", box[k].top > bottom - size * .25); s.el.classList.toggle("above", box[k].bottom < top + size * .25); });
+    const n = Math.max(0, box.findLastIndex((b) => b.top <= top + size * .4));
+    fitted = Math.abs(box[n].top - top) < 3; // 창 크기가 바뀌어도 쪽 맞춤을 유지하려고 기억
     if (n === at) return;
     const init = at < 0; at = n;
     steps.forEach((s, k) => (k === n ? s.tab.setAttribute("aria-current", "step") : s.tab.removeAttribute("aria-current")));
     prev.disabled = !n; next.disabled = n === steps.length - 1;
     if (!init) onStep(n ? steps[n].id : "");
   };
-  root.append(tabs, ...steps.map((s) => s.el), h("div", { className: "step-nav" }, prev, next));
+
+  // 마우스·트랙패드: 단계 끝에서 한 번 더 굴리면 다음 쪽으로 넘어간다. 터치는 CSS scroll-snap이 맡는다
+  let last = 0, edge = 0;
+  const wheel = (e) => {
+    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const now = performance.now(), dir = Math.sign(e.deltaY), fresh = now - last > 150; last = now;
+    if (now < lock) { e.preventDefault(); return; }
+    const { top, bottom } = area(), b = steps[at].el.getBoundingClientRect(), to = steps[at + dir];
+    const here = to && (dir > 0 ? b.bottom <= bottom + 2 : b.top >= top - 2) ? dir : 0;
+    if (fresh) edge = here;
+    if (!here) return;
+    e.preventDefault();
+    if (edge !== dir) return; // 긴 단계를 읽다가 관성으로 넘어가지 않게, 끝에 닿은 뒤 새로 굴릴 때만
+    edge = 0;
+    if (dir > 0) go(at + 1); else move(scroller.scrollTop + to.el.getBoundingClientRect().bottom - bottom, !calm);
+  };
+
+  root.append(tabs, ...steps.map((s) => s.el), bar);
+  const fit = () => {
+    if (!root.isConnected) return;
+    const { top, bottom } = area();
+    scroller.style.setProperty("--tabs", tabs.offsetHeight + "px"); scroller.style.setProperty("--bar", bar.offsetHeight + "px");
+    root.style.setProperty("--page", bottom - top + "px"); root.style.setProperty("--head", root.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop + "px");
+  };
+  fit();
   const from = steps.findIndex((s) => s.id === step);
   if (from > 0) go(from, false);
-  spy(); scroller.addEventListener("scroll", spy, { passive: true });
+  spy(); scroller.classList.add("paged");
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("live")));
+  const size = new ResizeObserver(() => { const n = at, stay = fitted; fit(); if (n && stay) go(n, false); spy(); });
+  size.observe(scroller);
+  scroller.addEventListener("scroll", spy, { passive: true });
+  scroller.addEventListener("wheel", wheel, { passive: false });
+  // 다른 글을 열거나 닫을 때 정리
+  return () => { size.disconnect(); scroller.removeEventListener("scroll", spy); scroller.removeEventListener("wheel", wheel); scroller.classList.remove("paged"); };
 }
