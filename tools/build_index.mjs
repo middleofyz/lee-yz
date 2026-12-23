@@ -38,8 +38,12 @@ function guide(slug) {
   if (!existsSync(f)) return false;
   const g = JSON.parse(readFileSync(f, "utf8")), bad = (m) => { throw new Error(`${slug}.json: ${m}`); };
   const has = (p) => existsSync(join(root, "public/assets/posts", slug, p));
-  for (const k of ["start", "end"]) for (const [i, q] of (g[k] || []).entries())
+  for (const k of ["start", "end"]) for (const [i, q] of (g[k] || []).entries()) {
     if (!q.q || !q.why || !(q.options?.length > 1) || !(q.answer in q.options)) bad(`${k} ${i + 1}번 문제의 q·options·answer·why 확인`);
+    if (q.page > (g.slides || 0)) bad(`${k} ${i + 1}번 문제의 page가 슬라이드 장수보다 큼`);
+    if (q.demo && !LABS.includes(q.demo)) bad(`${k} ${i + 1}번 문제의 demo '${q.demo}' 없음`);
+    if (!q.demo) for (const f of [q.img, q.before, q.after]) if (f && !/^(https?:)?\//.test(f) && !has(f)) bad(`${f} 없음`);
+  }
   if (g.pdf && !has(g.pdf)) bad(`${g.pdf} 없음`);
   for (let i = 1; i <= (g.slides || 0); i++) if (!has(`slides/${i}.jpg`)) bad(`slides/${i}.jpg 없음`);
   for (const t of g.try || []) if (!LABS.includes(t.type)) bad(`try 종류 '${t.type}' 없음 (${LABS.join(", ")})`);

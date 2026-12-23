@@ -24,12 +24,16 @@
 
 | 키 | 단계 | 내용 |
 |---|---|---|
-| `start` | 시작 전 퀴즈 | `[{ q, options, answer(0부터), why, img? }]` |
+| `start` | 시작 전 퀴즈 | `[{ q, options, answer(0부터), why, page?, 그림?, prompt? }]` |
 | `pdf`, `slides` | 단어 사전 | PDF 파일 이름, 슬라이드 장수. `sh tools/slides.sh <slug> <파일.pdf>`가 둘 다 만든다 |
 | `try` | 실전 익히기 | `[{ type, title?, values? }]`. 없으면 단계가 빠진다 |
 | `end` | 마무리 퀴즈 | `start`와 같음 |
 
 - 실전 익히기 `type`: letter(자간·행간·굵기), motion(속도 변화), spacing(여백), responsive(반응형), light(조명), camera(카메라 움직임), metrics(광고 지표). 새 종류는 `public/assets/labs.js`의 LABS에 추가
+- 퀴즈 그림: `img`(사진·GIF) / `before`+`after`(사진) / `demo`(실전 익히기 type)+`before`·`after`(그 값). 시작 전 퀴즈에는 꼭 하나를 넣는다
+- `prompt`: 빈칸 문제. 빈칸 자리는 `{}`
+- `options`: 글자 또는 `{ text, note, values }`. `note`는 오답 해설, `values`는 그 말을 골랐을 때 demo가 보여 줄 결과
+- `page`: 해설에 나오는 사전 PDF 쪽 번호. 누르면 그 슬라이드가 열린다
 - `unlisted: true`: 목록에는 없고 `/p/<slug>` 주소로만 열린다. 공개 전 확인용
 
 - 본문은 적은 순서대로 보인다. 이미지는 패널 폭을 채우고, `![](주소 "캡션")` 의 따옴표 안이 캡션

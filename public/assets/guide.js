@@ -1,38 +1,66 @@
 // 정보성 글 템플릿: 시작 전 퀴즈 → 단어 사전(PDF·슬라이드) → 실전 익히기 → 마무리 퀴즈
-// 데이터는 _data/posts/<slug>.json. 없는 단계는 탭에서도 빠진다
-import { lab } from "./labs.js";
+// 한 화면으로 이어져 스크롤로 넘어간다. 데이터는 _data/posts/<slug>.json. 없는 단계는 탭에서도 빠진다
+import { lab, view } from "./labs.js";
 
 const h = (tag, props = {}, ...kids) => { const el = Object.assign(document.createElement(tag), props); el.append(...kids.filter((k) => k != null)); return el; };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const rich = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
 const button = (text, cls, onclick) => h("button", { type: "button", className: cls, textContent: text, onclick });
 
-/* ── 퀴즈: 한 문제씩, 고르면 바로 정답과 이유 ── */
-function quiz(list, { last, onDone, result }) {
+const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+
+/* ── 퀴즈: 한 문제씩. 고른 뒤에도 다른 선택지를 눌러 결과를 비교할 수 있고, 점수는 처음 고른 답으로 센다 ── */
+const pane = (cap, body) => h("figure", { className: "pane" }, body, h("figcaption", { textContent: cap || "" }));
+
+// 문제 그림: img(사진·GIF) | before·after(사진 주소) | demo + before·after(실전 익히기 화면의 값)
+function visual({ img, demo, before, after }, src) {
+  if (!demo) {
+    const pics = img ? [["", img]] : [["Before", before], ["After", after]].filter((x) => x[1]);
+    if (!pics.length) return null;
+    return { el: h("div", { className: "panes" }, ...pics.map(([c, u]) => pane(c, h("img", { src: src(u), alt: c })))) };
+  }
+  const stage = (v) => { const s = h("div", { className: "lab-stage" }); view(demo, s, v); return s; };
+  const out = stage(after), last = pane(before ? "After" : "", out);
+  return {
+    el: h("div", { className: "panes" }, before ? pane("Before", stage(before)) : null, last),
+    // 오답을 고르면 그 말대로 했을 때의 결과를 보여 준다
+    set: (o, ok) => { view(demo, out, ok || !o.values ? after : o.values); last.lastChild.textContent = !ok && o.values ? `'${o.text}' 결과` : before ? "After" : ""; },
+  };
+}
+
+function quiz(list, { result, src, openPage }) {
   const root = h("div", { className: "quiz" });
   let i = 0, right = 0;
   const ask = (focus) => {
-    const { q, img, options, answer, why } = list[i];
+    const q = list[i], options = q.options.map((o) => (typeof o === "string" ? { text: o } : o));
+    const title = h("h3", { innerHTML: rich(q.q), tabIndex: -1 }), pic = visual(q, src);
+    const blank = h("span", { className: "blank" }), [head, tail] = (q.prompt || "").split("{}");
     const note = h("div", { className: "why" }); note.setAttribute("aria-live", "polite");
-    const title = h("h2", { innerHTML: rich(q), tabIndex: -1 });
-    const opts = options.map((o, n) => h("button", { type: "button", className: "opt", onclick: () => pick(n) }, h("span", { innerHTML: rich(o) }), h("span", { className: "mark" })));
+    let first = true;
+    const opts = options.map((o, n) => h("button", { type: "button", className: "opt", onclick: () => pick(n) }, h("span", { innerHTML: rich(o.text) }), h("span", { className: "mark" })));
     const pick = (n) => {
-      if (n === answer) right++;
-      opts.forEach((b, k) => {
-        b.disabled = true;
-        if (k === answer) { b.classList.add("right"); b.lastChild.textContent = "정답"; }
-        else if (k === n) { b.classList.add("wrong"); b.lastChild.textContent = "내 선택"; }
-      });
-      note.innerHTML = `<p>${rich(why)}</p>`;
-      const end = i === list.length - 1;
-      const next = button(end ? last : "다음 문제", "primary", () => { if (!end) { i++; ask(true); } else if (result) score(); else onDone(); });
-      root.append(next); next.focus({ preventScroll: true }); next.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      const ok = n === q.answer, o = options[n];
+      opts.forEach((b, k) => { b.classList.toggle("now", k === n); b.setAttribute("aria-pressed", k === n); });
+      opts[n].classList.add(ok ? "right" : "wrong"); opts[n].lastChild.textContent = ok ? "정답" : "오답";
+      blank.textContent = o.text; blank.className = `blank ${ok ? "right" : "wrong"}`;
+      pic?.set?.(o, ok);
+      const text = ok ? q.why : o.note;
+      note.className = `why ${ok ? "right" : "wrong"}`;
+      note.replaceChildren(...(text ? [h("strong", { textContent: ok ? "정답 해설" : "오답 해설" }), h("p", { innerHTML: rich(text) })] : []));
+      if (ok && q.page) note.append(button(`관련 용어는 사전 PDF 파일의 ${q.page}페이지에서 보실 수 있습니다`, "page", () => openPage(q.page)));
+      if (first) {
+        first = false; if (ok) right++;
+        if (i < list.length - 1) root.append(button("다음 문제", "primary", () => { i++; ask(true); }));
+        else if (result) root.append(button("결과 보기", "primary", score));
+      }
+      root.lastChild.scrollIntoView({ block: "nearest", behavior: "smooth" });
     };
-    root.replaceChildren(h("p", { className: "step-of", textContent: `${list.length}문제 중 ${i + 1}번째` }), title, img ? h("img", { src: img, alt: "" }) : "", h("div", { className: "opts" }, ...opts), note);
+    root.replaceChildren(...[h("p", { className: "step-of", textContent: `${list.length}문제 중 ${i + 1}번째` }), title, pic?.el,
+      q.prompt ? h("p", { className: "ask" }, head, blank, tail ?? "") : null, h("div", { className: "opts" }, ...opts), note].filter(Boolean));
     if (focus) title.focus({ preventScroll: true });
   };
   const score = () => {
-    const t = h("h2", { textContent: `${list.length}문제 중 ${right}개 맞았어요`, tabIndex: -1 });
+    const t = h("h3", { textContent: `${list.length}문제 중 ${right}개를 한 번에 맞혔어요`, tabIndex: -1 });
     root.replaceChildren(t, button("마무리 퀴즈 다시 풀기", "line", () => { i = right = 0; ask(true); }));
     t.focus({ preventScroll: true });
   };
@@ -41,7 +69,7 @@ function quiz(list, { last, onDone, result }) {
 }
 
 /* ── 슬라이드 전체 화면 ── */
-function openSlides(slides, title) {
+function openSlides(slides, title, start = 0) {
   let i = 0, x0 = null;
   const img = h("img", { alt: "" }), num = h("span", { className: "num-of" });
   const prev = h("button", { type: "button", className: "side prev", ariaLabel: "이전 슬라이드", onclick: () => go(i - 1) });
@@ -66,53 +94,60 @@ function openSlides(slides, title) {
   dlg.addEventListener("touchend", (e) => { if (x0 == null) return; const d = at(e) - x0; x0 = null; if (Math.abs(d) > 50) { e.preventDefault(); go(i + (d < 0 ? 1 : -1)); } });
   const root = document.documentElement, onFull = () => { if (!document.fullscreenElement) dlg.close(); };
   dlg.addEventListener("close", () => { document.removeEventListener("fullscreenchange", onFull); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); dlg.remove(); });
-  go(0); document.body.append(dlg);
+  go(start); document.body.append(dlg);
   // 전체 화면을 먼저 켜야 창이 그 위에 뜬다. 지원하지 않으면 창만 화면을 채운다
   Promise.resolve(root.requestFullscreen?.()).then(() => { if (document.fullscreenElement) document.addEventListener("fullscreenchange", onFull); }, () => {}).finally(() => dlg.showModal());
 }
 
+/* ── 단어 사전: 첫 장 오른쪽 위에 아이콘 두 개. 마우스를 올리거나 2초 동안 조작이 없으면 강조 ── */
 function dictionary({ pdf, slides }, title) {
+  const down = pdf && h("a", { href: pdf, download: `${title}.pdf`, title: "PDF 다운로드", ariaLabel: "PDF 다운로드", innerHTML: icon("M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14") });
+  if (!slides.length) return h("div", { className: "dict" }, h("a", { className: "line", href: pdf, download: `${title}.pdf`, textContent: "PDF 다운로드" }));
   const open = () => openSlides(slides, title);
-  return h("div", { className: "dict" },
-    slides.length ? h("button", { type: "button", className: "cover", ariaLabel: "슬라이드 크게 보기", onclick: open }, h("img", { src: slides[0], alt: "" })) : null,
-    h("div", { className: "acts" },
-      pdf ? h("a", { className: "line", href: pdf, download: `${title}.pdf`, textContent: "PDF 다운로드" }) : null,
-      slides.length ? button("슬라이드 크게 보기", "line", open) : null));
+  const root = h("div", { className: "dict" },
+    h("button", { type: "button", className: "cover", ariaLabel: "슬라이드 크게 보기", onclick: open }, h("img", { src: slides[0], alt: "" })),
+    h("div", { className: "acts" }, down || null, h("button", { type: "button", title: "슬라이드 크게 보기", ariaLabel: "슬라이드 크게 보기", onclick: open, innerHTML: icon("M14.5 4H20v5.5M20 4l-6.5 6.5M9.5 20H4v-5.5M4 20l6.5-6.5") })));
+  let timer; const stop = new AbortController();
+  const wait = () => {
+    clearTimeout(timer); root.classList.remove("idle");
+    if (root.isConnected === false && wait.on) { stop.abort(); return; }
+    wait.on = root.isConnected; timer = setTimeout(() => root.classList.add("idle"), 2000);
+  };
+  for (const ev of ["pointermove", "pointerdown", "keydown", "wheel", "touchstart", "touchmove", "scroll"]) document.addEventListener(ev, wait, { passive: true, capture: true, signal: stop.signal });
+  wait();
+  return root;
 }
 
-export function renderGuide(root, data, { slug, title, step, onStep, footer }) {
-  const base = `assets/posts/${slug}/`;
+export function renderGuide(root, data, { slug, title, step, onStep }) {
+  const base = `assets/posts/${slug}/`, src = (u) => (/^(https?:)?\//.test(u) ? u : base + u);
   const slides = Array.from({ length: data.slides || 0 }, (_, n) => `${base}slides/${n + 1}.jpg`);
+  const openPage = (n) => openSlides(slides, title, n - 1);
   const steps = [];
-  const add = (id, name, make) => steps.push({ id, name, make });
-  const goNext = (id) => show(steps[steps.findIndex((s) => s.id === id) + 1].id, true);
-  const nextName = (id) => { const s = steps[steps.findIndex((x) => x.id === id) + 1]; return s && `${s.name} ${s.id === "end" ? "풀기" : s.id === "try" ? "시작하기" : "보기"}`; };
-  const withNext = (id, el) => { const n = nextName(id); if (n) el.append(button(n, "primary", () => goNext(id))); return el; };
-  if (data.start?.length) add("start", "시작 전 퀴즈", () => quiz(data.start, { last: nextName("start"), onDone: () => goNext("start") }));
-  if (data.pdf || slides.length) add("dict", "단어 사전", () => withNext("dict", dictionary({ pdf: data.pdf && base + data.pdf, slides }, title)));
-  if (data.try?.length) add("try", "실전 익히기", () => withNext("try", h("div", { className: "labs" }, ...data.try.map((t) => lab(t)))));
-  if (data.end?.length) add("end", "마무리 퀴즈", () => quiz(data.end, { last: "결과 보기", result: true }));
+  const add = (id, name, el) => steps.push({ id, name, el: h("section", { className: `step ${id}` }, h("h2", { textContent: name }), el) });
+  if (data.start?.length) add("start", "시작 전 퀴즈", quiz(data.start, { src, openPage }));
+  if (data.pdf || slides.length) add("dict", "단어 사전", dictionary({ pdf: data.pdf && base + data.pdf, slides }, title));
+  if (data.try?.length) add("try", "실전 익히기", h("div", { className: "labs" }, ...data.try.map((t) => lab(t))));
+  if (data.end?.length) add("end", "마무리 퀴즈", quiz(data.end, { result: true, src, openPage }));
 
-  const tabs = h("div", { className: "steps" }); tabs.setAttribute("role", "tablist");
-  const box = h("div", { className: "step-body" });
-  steps.forEach((s) => {
-    s.tab = button(s.name, "", () => show(s.id, true)); s.tab.setAttribute("role", "tab");
-    s.tab.id = "tab-" + s.id; tabs.append(s.tab);
-  });
-  tabs.addEventListener("keydown", (e) => {
-    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;
-    const n = steps[(steps.findIndex((s) => s.tab === document.activeElement) + d + steps.length) % steps.length]; show(n.id, true); n.tab.focus();
-  });
-  function show(id, user) {
-    const now = steps.find((s) => s.id === id) || steps[0];
-    if (!now.el) { now.el = now.make(); now.el.setAttribute("role", "tabpanel"); now.el.setAttribute("aria-labelledby", now.tab.id); box.append(now.el); }
-    for (const s of steps) {
-      const on = s === now; s.tab.setAttribute("aria-selected", on); s.tab.tabIndex = on ? 0 : -1;
-      if (s.el) s.el.hidden = !on;
-    }
-    footer.hidden = now !== steps.at(-1);
-    if (user) { onStep(now.id); root.closest(".panel-body").scrollTop = 0; }
-  }
-  root.append(tabs, box);
-  show(step);
+  const scroller = root.closest(".panel-body");
+  const tabs = h("nav", { className: "steps", ariaLabel: "단계" });
+  const prev = button("← 이전 단계", "", () => go(at - 1)), next = button("다음 단계 →", "", () => go(at + 1));
+  let at = -1;
+  const go = (n, smooth = true) => scroller.scrollTo({ top: scroller.scrollTop + steps[n].el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - tabs.offsetHeight, behavior: smooth ? "smooth" : "instant" });
+  steps.forEach((s, n) => { s.tab = button(s.name, "", () => go(n)); tabs.append(s.tab); });
+  // 화면 위쪽 40% 선을 지난 마지막 단계가 지금 단계
+  const spy = () => {
+    if (!root.isConnected) { scroller.removeEventListener("scroll", spy); return; }
+    const line = scroller.getBoundingClientRect().top + scroller.clientHeight * .4;
+    let n = Math.max(0, steps.findLastIndex((s) => s.el.getBoundingClientRect().top <= line));
+    if (n === at) return;
+    const init = at < 0; at = n;
+    steps.forEach((s, k) => (k === n ? s.tab.setAttribute("aria-current", "step") : s.tab.removeAttribute("aria-current")));
+    prev.disabled = !n; next.disabled = n === steps.length - 1;
+    if (!init) onStep(n ? steps[n].id : "");
+  };
+  root.append(tabs, ...steps.map((s) => s.el), h("div", { className: "step-nav" }, prev, next));
+  const from = steps.findIndex((s) => s.id === step);
+  if (from > 0) go(from, false);
+  spy(); scroller.addEventListener("scroll", spy, { passive: true });
 }

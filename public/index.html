@@ -207,13 +207,13 @@ async function openPost(slug, push = true, at = "") {
     enhance(box);
     body.innerHTML = `<div class="post-head"><h1>${esc(meta.title)}</h1>${guide ? "" : `<span class="meta">${fmt(meta.publishAt)}</span>`}</div>`;
     if (box.childNodes.length) body.append(box);
-    const nav = document.createElement("nav"); nav.className = "nav"; nav.hidden = true;
+    const nav = document.createElement("nav"); nav.className = "nav";
     if (guide) {
       const { renderGuide } = await import("/assets/guide.js");
       if (current !== slug) return;
       const root = document.createElement("div"); root.className = "guide";
       body.append(root);
-      renderGuide(root, guide, { slug, title: meta.title, step, footer: nav, onStep: (s) => { step = s; syncUrl(); } });
+      renderGuide(root, guide, { slug, title: meta.title, step, onStep: (s) => { step = s; syncUrl(); } });
     }
     box.querySelectorAll(".prompt").forEach((w) => { w.classList.add("short"); if (w.querySelector("pre").offsetHeight > 84) w.classList.remove("short"); });
 
@@ -225,7 +225,7 @@ async function openPost(slug, push = true, at = "") {
         const older = posts[i + 1], newer = posts[i - 1];
         const btn = (p, label, cls) => p ? `<button type="button" class="${cls}" data-open="${esc(p.slug)}"><span>${label}</span>${esc(p.title)}</button>` : "";
         nav.innerHTML = btn(older, "이전 글", "prev") + btn(newer, "다음 글", "next");
-        if (nav.innerHTML) { body.append(nav); if (!guide) nav.hidden = false; }
+        if (nav.innerHTML) body.append(nav);
       }
     } catch {}
   } catch {

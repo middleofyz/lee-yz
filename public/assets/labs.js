@@ -94,13 +94,18 @@ const LABS = {
     say(v) { const r = this.calc(v); return lines("아래 광고 성과에서 먼저 고칠 숫자를 골라 줘", [["광고비", v.cost + "만 원"], ["클릭률", v.ctr + "%"], ["구매 전환율", v.cvr + "%"], ["CPA", won(r.cpa)], ["ROAS", Math.round(r.roas) + "%"]]); },
   },
 };
-export const LAB_TYPES = Object.keys(LABS);
+let count = 0;
+
+// 퀴즈 그림처럼 조정 막대 없이 화면만 그린다
+export function view(type, stage, values) {
+  LABS[type].view(stage, { ...Object.fromEntries(LABS[type].controls.map((c) => [c.key, c.value])), ...values });
+}
 
 // 글마다 제목·처음 값을 바꿀 수 있다: { "type": "letter", "title": "…", "values": { "track": 10 } }
 export function lab({ type, title, values = {} }) {
-  const L = LABS[type], v = {};
-  const root = el(`<section class="lab"><h2></h2><div class="lab-stage"></div><div class="ctrls"></div><div class="prompt short"><pre></pre><button type="button" class="copy">복사</button></div></section>`);
-  root.querySelector("h2").textContent = title || L.title;
+  const L = LABS[type], v = {}, id = ++count;
+  const root = el(`<section class="lab"><h3></h3><div class="lab-stage"></div><div class="ctrls"></div><div class="prompt short"><pre></pre><button type="button" class="copy">복사</button></div></section>`);
+  root.querySelector("h3").textContent = title || L.title;
   const stage = root.querySelector(".lab-stage"), ctrls = root.querySelector(".ctrls"), pre = root.querySelector("pre"), copy = root.querySelector(".copy");
   const draw = () => { L.view(stage, v); pre.textContent = L.say(v); };
   for (const c of L.controls) {
@@ -109,7 +114,7 @@ export function lab({ type, title, values = {} }) {
       const g = el(`<div class="pick" role="radiogroup" aria-label="${c.label}"></div>`);
       for (const o of c.options) {
         const b = el(`<label><input type="radio"><span>${o}</span></label>`), i = b.firstChild;
-        i.name = `${type}-${c.key}`; i.checked = o === v[c.key]; i.onchange = () => { v[c.key] = o; draw(); };
+        i.name = `lab${id}-${c.key}`; i.checked = o === v[c.key]; i.onchange = () => { v[c.key] = o; draw(); };
         g.append(b);
       }
       ctrls.append(g);
