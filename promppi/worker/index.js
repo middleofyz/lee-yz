@@ -2,6 +2,7 @@
 // - /api/posts : 발행 시각이 지난 글만 목록·검색·페이지 단위로 돌려줌 (예약 발행)
 // - /_data/*   : 아직 발행 전인 글 본문은 404
 // - /m/<해시>.jpg : 개인 홈에서 승인한 글의 이미지 (KV)
+// - /api/contact : Contact 폼 내용을 메일로 보냄 (받는 주소는 비밀 값 CONTACT_TO)
 // - /p/<slug>  : 목록 화면 + 우측 패널
 
 const INDEX = "/_data/index.json";
@@ -31,6 +32,34 @@ function json(body, status = 200) {
 
 const norm = (s) => (s || "").toString().toLowerCase().normalize("NFC");
 
+// Contact 폼 → 메일. 답장하면 문의한 사람에게 가도록 replyTo 를 넣는다
+async function contact(request, env, url) {
+  if (request.method !== "POST") return json({ error: "method" }, 405);
+  if (request.headers.get("origin") !== url.origin) return json({ error: "origin" }, 403);
+  const { success } = await env.CONTACT_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "local" });
+  if (!success) return json({ error: "limit" }, 429);
+  if (Number(request.headers.get("content-length")) > 40000) return json({ error: "invalid" }, 413);
+  const b = await request.json().catch(() => null);
+  if (!b || typeof b !== "object") return json({ error: "invalid" }, 400);
+  if (b.website) return json({ ok: true }); // 사람 눈에 안 보이는 칸이 채워졌으면 봇
+  const line = (v) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
+  const email = line(b.email), name = line(b.name), message = String(b.message ?? "").trim();
+  if (email.length > 254 || !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(email) || !name || name.length > 60 || !message || message.length > 5000) return json({ error: "invalid" }, 400);
+  try {
+    await env.EMAIL.send({
+      from: { email: "promppi@promppi.com", name: "프롬삐 문의" },
+      to: env.CONTACT_TO,
+      replyTo: email,
+      subject: `[프롬삐 문의] ${name}`,
+      text: `담당자: ${name}\n답변 받을 이메일: ${email}\n\n${message}\n`,
+    });
+    return json({ ok: true });
+  } catch (e) {
+    console.error("contact", e.code, e.message);
+    return json({ error: "send" }, 502);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -42,6 +71,8 @@ export default {
       url.hostname = "promppi.com";
       return Response.redirect(url.toString(), 301);
     }
+
+    if (path === "/api/contact") return contact(request, env, url);
 
     // 글 목록 API
     if (path === "/api/posts") {

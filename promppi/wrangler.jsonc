@@ -8,6 +8,10 @@
   // 개인 홈에서 승인한 글(D1)과 그 이미지(KV). 쓰는 쪽은 개인 홈의 발행 엔진
   "d1_databases": [{ "binding": "SITE", "database_name": "promppi-posts", "database_id": "e72f4ba7-40a0-4ae8-9662-df0f9575cbeb" }],
   "kv_namespaces": [{ "binding": "MEDIA", "id": "89db9c0819d246a6b92da93f8dc0ff30" }],
+  // Contact 폼 → 메일 발송. 받는 주소는 공개 저장소에 적지 않고 비밀 값 CONTACT_TO 에 둠
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["promppi@promppi.com"] }],
+  // 같은 IP에서 1분에 3건까지
+  "ratelimits": [{ "name": "CONTACT_LIMIT", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } }],
   "assets": {
     "directory": "public",
     "binding": "ASSETS",

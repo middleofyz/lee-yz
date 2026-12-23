@@ -310,6 +310,31 @@ async function openPost(slug, push = true) {
   }
 }
 
+function contactForm() {
+  const f = document.createElement("form"); f.className = "cform";
+  f.innerHTML = `
+    <label>답변 받을 이메일<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+    <label>담당자<input name="name" required maxlength="60" autocomplete="name"></label>
+    <label>내용<textarea name="message" required maxlength="5000" rows="7"></textarea></label>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button type="submit">보내기</button><p class="msg" role="status"></p>`;
+  const btn = f.querySelector("button"), msg = f.querySelector(".msg");
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    if (btn.disabled) return;
+    btn.disabled = true; btn.textContent = "보내는 중…"; msg.textContent = "";
+    let st = 0;
+    try {
+      const r = await fetch("api/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(f))) });
+      st = r.status;
+    } catch {}
+    if (st === 200) f.reset();
+    msg.textContent = st === 200 ? "문의가 전송됐어요." : st === 429 ? "잠시 후 다시 보내주세요." : st === 400 ? "입력한 내용을 확인해주세요." : "전송하지 못했어요. 잠시 후 다시 시도해주세요.";
+    btn.disabled = false; btn.textContent = "보내기";
+  };
+  return f;
+}
+
 async function openContact(push = true) {
   current = "__contact";
   document.querySelectorAll(".card.active").forEach((c) => c.classList.remove("active"));
@@ -325,7 +350,7 @@ async function openContact(push = true) {
     const box = document.createElement("div"); box.className = "text";
     box.innerHTML = marked.parse(md, { gfm: true, breaks: true });
     enhance(box);
-    body.appendChild(box);
+    body.append(box, contactForm());
   } catch { body.innerHTML = `<div class="text"><p>연락처를 불러오지 못했어요.</p></div>`; }
 }
 
