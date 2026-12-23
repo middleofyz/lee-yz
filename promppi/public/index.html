@@ -29,7 +29,7 @@
 <div class="main" id="main">
   <section class="hero" id="hero" aria-label="프롬삐">
     <canvas id="dots" aria-hidden="true"></canvas>
-    <h1 class="wordmark">PROMPPI</h1>
+    <h1 class="wordmark" id="wordmark" aria-label="PROMPPI"><span aria-hidden="true">P</span><span aria-hidden="true">R</span><span aria-hidden="true">O</span><span aria-hidden="true">M</span><span aria-hidden="true">P</span><span aria-hidden="true">P</span><span aria-hidden="true">I</span></h1>
   </section>
 
   <section id="feed">
@@ -66,11 +66,13 @@ const hl = (s) => {
 const fmt = (iso) => { const x = new Date(iso); return `${x.getFullYear()}.${String(x.getMonth() + 1).padStart(2, "0")}.${String(x.getDate()).padStart(2, "0")}`; };
 const tagsHtml = (tags) => (tags || []).map((t) => `<button type="button" data-tag="${esc(t)}" class="tag">${hl(t)}</button>`).join("");
 
-// 첫 화면: 핑크 잔점이 포인터 쪽으로 쏠리며 커짐 (움직임이 없으면 천천히 떠도는 지점을 따라감)
+// 첫 화면: 핑크 잔점이 포인터 쪽으로 쏠리며 커짐 (포인터가 없으면 아주 약하게 떠돎). 누르면 누른 곳에서 흩어진 뒤 새로고침
 {
   const hero = $("#hero"), cv = $("#dots"), cx = cv.getContext("2d");
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let W = 0, H = 0, R = 0, dots = [], seen = true, raf = 0, last = -1e9;
+  let W = 0, H = 0, R = 0, dots = [], seen = true, raf = 0, last = -1e9, k = .15, burst = null;
+  const letters = [...document.querySelectorAll("#wordmark span")].map((el) => ({ el, x: 0, y: 0, vx: 0, vy: 0, r: 0 }));
+  const KEY = "scatter"; let gather = false; try { gather = !!sessionStorage.getItem(KEY); sessionStorage.removeItem(KEY); } catch {}
   const m = { x: 0, y: 0, tx: 0, ty: 0 };
   const size = () => {
     const b = hero.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
@@ -80,6 +82,8 @@ const tagsHtml = (tags) => (tags || []).map((t) => `<button type="button" data-t
     const g = Math.max(20, Math.min(28, W / 48)); R = Math.max(1.1, Math.min(1.5, W / 950)); dots = [];
     for (let y = 0, row = 0; y < H + g; y += g * .8, row++)
       for (let x = row % 2 ? g / 2 : 0; x < W + g; x += g) dots.push({ hx: x, hy: y, x, y, vx: 0, vy: 0, s: 1 });
+    if (gather && !calm) { gather = false; for (const p of dots) { p.x += (p.hx - W / 2) * .5; p.y += (p.hy - H / 2) * .9; p.s = 0; } }
+    for (const l of letters) { l.cx = l.el.offsetLeft + l.el.offsetWidth / 2 + l.el.parentNode.offsetLeft; l.cy = H / 2; }
     draw();
   };
   const draw = () => {
@@ -87,13 +91,27 @@ const tagsHtml = (tags) => (tags || []).map((t) => `<button type="button" data-t
     for (const p of dots) { cx.moveTo(p.x + R * p.s, p.y); cx.arc(p.x, p.y, R * p.s, 0, 7); }
     cx.fill();
   };
+  const place = () => { for (const l of letters) l.el.style.transform = `translate(${l.x.toFixed(2)}px,${l.y.toFixed(2)}px) rotate(${(l.x * .35).toFixed(2)}deg)`; };
   const tick = (t) => {
     raf = 0; if (!seen) return;
-    if (t - last > 2500) { m.tx = W * (.5 + .38 * Math.sin(t / 2600)); m.ty = H * (.5 + .3 * Math.sin(t / 1700)); }
+    const live = t - last < 2500;
+    k += ((live ? 1 : .15) - k) * .05;
+    if (!live) { m.tx = W * (.5 + .38 * Math.sin(t / 5200)); m.ty = H * (.5 + .3 * Math.sin(t / 3700)); }
     m.x += (m.tx - m.x) * .09; m.y += (m.ty - m.y) * .09;
     const reach = Math.max(150, Math.min(300, W * .24));
+    if (burst) {
+      for (const p of dots) { p.x += p.vx; p.y += p.vy; p.vx *= .965; p.vy *= .965; p.s *= .985; }
+      for (const l of letters) { l.x += l.vx; l.y += l.vy; l.vx *= .9; l.vy *= .9; }
+      place(); draw(); go(); return;
+    }
+    for (const l of letters) {
+      const dx = m.x - l.cx, dy = m.y - l.cy, f = Math.exp(-(dx * dx) / (reach * reach * .5)) * k;
+      l.vx = (l.vx + (dx * f * .05 - l.x) * .06) * .84; l.vy = (l.vy + (dy * f * .16 - l.y) * .06) * .84;
+      l.x += l.vx; l.y += l.vy;
+    }
+    place();
     for (const p of dots) {
-      const dx = m.x - p.hx, dy = m.y - p.hy, f = Math.exp(-(dx * dx + dy * dy) / (reach * reach * .4));
+      const dx = m.x - p.hx, dy = m.y - p.hy, f = Math.exp(-(dx * dx + dy * dy) / (reach * reach * .4)) * k;
       p.vx = (p.vx + (p.hx + dx * f * .2 - p.x) * .07) * .82; p.vy = (p.vy + (p.hy + dy * f * .2 - p.y) * .07) * .82;
       p.x += p.vx; p.y += p.vy; p.s += (1 + f * .8 - p.s) * .12;
     }
@@ -102,7 +120,22 @@ const tagsHtml = (tags) => (tags || []).map((t) => `<button type="button" data-t
   const go = () => { if (!raf && seen && !calm) raf = requestAnimationFrame(tick); };
   const move = (e) => { const b = hero.getBoundingClientRect(); m.tx = e.clientX - b.left; m.ty = e.clientY - b.top; last = performance.now(); };
   hero.addEventListener("pointermove", move); hero.addEventListener("pointerdown", move);
+  hero.addEventListener("pointerleave", () => { last = -1e9; });
+  hero.addEventListener("click", (e) => {
+    if (burst) return;
+    if (calm) { location.reload(); return; }
+    const b = hero.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; burst = { x, y };
+    for (const p of dots) {
+      const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || 1, v = 5 + 26 * Math.exp(-d / 220), a = (Math.random() - .5) * .7;
+      p.vx = (dx / d * Math.cos(a) - dy / d * Math.sin(a)) * v; p.vy = (dy / d * Math.cos(a) + dx / d * Math.sin(a)) * v; p.s *= 1.4;
+    }
+    for (const l of letters) { const dx = l.cx - x, dy = l.cy - y, d = Math.hypot(dx, dy) || 1, v = 5 * Math.exp(-d / 260); l.vx = dx / d * v; l.vy = dy / d * v; }
+    try { sessionStorage.setItem(KEY, "1"); } catch {}
+    go(); setTimeout(() => location.reload(), 750);
+  });
+  addEventListener("pageshow", (e) => { if (e.persisted) { burst = null; go(); } });
   new ResizeObserver(size).observe(hero);
+  document.fonts?.ready.then(size);
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; go(); }).observe(hero);
 }
 
@@ -120,6 +153,7 @@ function card(p) {
     <div class="info">
       <span class="title">${p.num ? `<span class="num">${esc(p.num)}</span>` : ""}${hl(p.title)}</span>
     </div>
+    <span class="no">${esc(p.num)}</span>
     <time class="date">${fmt(p.publishAt)}</time>`;
   if (p.slug === current) el.classList.add("active");
   return el;
@@ -308,7 +342,7 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-tag]");
   if (t) { e.stopPropagation(); setTag(t.dataset.tag); return; }
   const vw = e.target.closest("[data-view]");
-  if (vw) { setView(vw.dataset.view); return; }
+  if (vw) { setView(vw.dataset.view); try { localStorage.setItem("view2", vw.dataset.view); } catch {} return; }
   const so = e.target.closest("[data-sort]");
   if (so) { if (so.dataset.sort !== sort) { sort = so.dataset.sort; reset(true); } return; }
   const o = e.target.closest("[data-open]");
@@ -339,13 +373,12 @@ for (const el of [qEl, q2]) {
   el.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) run(); });
 }
 
-// 이미지뷰 · 리스트뷰 (고른 보기는 이 브라우저에 기억)
+// 이미지뷰 · 리스트뷰 (모바일 기본은 리스트뷰, 직접 고른 보기는 이 브라우저에 기억)
 function setView(v) {
   grid.classList.toggle("list", v === "list");
   document.querySelectorAll("#view button").forEach((b) => { const on = b.dataset.view === v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
-  try { localStorage.setItem("view", v); } catch {}
 }
-{ let v; try { v = localStorage.getItem("view"); } catch {} setView(v === "list" ? "list" : "image"); }
+{ let v; try { v = localStorage.getItem("view2"); } catch {} setView(v || (matchMedia("(max-width: 800px)").matches ? "list" : "image")); }
 
 /* ── 시작 ── */
 function route(push) {
