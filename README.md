@@ -19,6 +19,19 @@
 | `work` | 왼쪽 절반 | 실제 작업 포트폴리오 | 4:5 세로 (1080x1350) |
 | `info` | 오른쪽 절반 | 단어 사전 등 정보성 콘텐츠 | 16:9 가로 (1920x1080) |
 
+### 정보성 글 템플릿 (단어 사전 등)
+`<slug>.md` 옆에 `<slug>.json`을 두면 패널이 단계 화면이 된다. 예시: `guide-sample.json`
+
+| 키 | 단계 | 내용 |
+|---|---|---|
+| `start` | 시작 전 퀴즈 | `[{ q, options, answer(0부터), why, img? }]` |
+| `pdf`, `slides` | 단어 사전 | PDF 파일 이름, 슬라이드 장수. `sh tools/slides.sh <slug> <파일.pdf>`가 둘 다 만든다 |
+| `try` | 실전 익히기 | `[{ type, title?, values? }]`. 없으면 단계가 빠진다 |
+| `end` | 마무리 퀴즈 | `start`와 같음 |
+
+- 실전 익히기 `type`: letter(자간·행간·굵기), motion(속도 변화), spacing(여백), responsive(반응형), light(조명), camera(카메라 움직임), metrics(광고 지표). 새 종류는 `public/assets/labs.js`의 LABS에 추가
+- `unlisted: true`: 목록에는 없고 `/p/<slug>` 주소로만 열린다. 공개 전 확인용
+
 - 본문은 적은 순서대로 보인다. 이미지는 패널 폭을 채우고, `![](주소 "캡션")` 의 따옴표 안이 캡션
 - 예약 발행(`publishAt` 미래 시각)·초안(`draft: true`)은 사이트에서만 숨겨진다. 저장소가 공개라서 비공개 자료는 커밋하지 않는다
 - `public/_data/site.json`: `instagram`(주소)·`email`. 비어 있으면 상단 메뉴에 나오지 않는다

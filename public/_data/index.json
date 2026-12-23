@@ -1,4 +1,21 @@
 {
- "updated": "2026-12-23T15:32:52.978Z",
- "posts": []
+ "updated": "2026-12-23T21:52:20.545Z",
+ "posts": [
+  {
+   "slug": "guide-sample",
+   "kind": "info",
+   "num": "",
+   "title": "정보성 글 템플릿 예시",
+   "publishAt": "2026-12-24T00:00:00+09:00",
+   "tags": [
+    "단어 사전"
+   ],
+   "cover": "assets/posts/guide-sample/slides/1.jpg",
+   "excerpt": "템플릿 확인용 예시",
+   "draft": false,
+   "unlisted": true,
+   "guide": true,
+   "text": ""
+  }
+ ]
 }

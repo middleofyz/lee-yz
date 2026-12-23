@@ -22,15 +22,15 @@
 
   <section id="feed">
     <div class="feed-head">
-      <h2>Archive</h2><span class="count" id="count"></span>
+      <h2>Archive</h2>
       <div class="sort" id="sort" role="group" aria-label="정렬"><button type="button" data-sort="">최신순</button><button type="button" data-sort="old">오래된순</button></div>
       <div class="view" id="view" role="group" aria-label="보기 방식"><button type="button" data-view="image" aria-label="이미지뷰" title="이미지뷰"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg></button><button type="button" data-view="list" aria-label="리스트뷰" title="리스트뷰"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 2h3v3H1zM6 3h9v1.4H6zM1 6.5h3v3H1zM6 7.4h9v1.4H6zM1 11h3v3H1zM6 11.8h9v1.4H6z"/></svg></button></div>
       <div class="tagbar" id="tagbar" role="group" aria-label="태그"></div>
       <label class="q2box"><input id="q2" class="q2" type="search" placeholder="검색" autocomplete="off" aria-label="목록 검색"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5.2"/><path d="M11 11l3.6 3.6" stroke-linecap="round"/></svg></label>
     </div>
     <div class="lanes" id="lanes">
-      <section class="lane work"><h3>Work<span id="n-work"></span></h3><div class="grid" id="g-work"></div></section>
-      <section class="lane info"><h3>Info<span id="n-info"></span></h3><div class="grid" id="g-info"></div></section>
+      <section class="lane work"><h3>Work</h3><div class="grid" id="g-work"></div></section>
+      <section class="lane info"><h3>Info</h3><div class="grid" id="g-info"></div></section>
     </div>
   </section>
 </div>
@@ -45,7 +45,7 @@ const $ = (s) => document.querySelector(s);
 const BASE = new URL(document.baseURI).pathname; // "/"
 const KINDS = ["work", "info"]; // 왼쪽 작업 · 오른쪽 정보
 const lanes = $("#lanes"), q2 = $("#q2"), panel = $("#panel"), body = $("#panelBody");
-let loaded = false, q = "", tag = "", sort = "", tags = [], seq = 0, current = null, cache = {};
+let loaded = false, q = "", tag = "", sort = "", tags = [], seq = 0, current = null, step = "", cache = {};
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const hl = (s) => {
@@ -93,10 +93,8 @@ async function load() {
   catch { data = { posts: [], tags }; msg = "글을 불러오지 못했어요."; }
   if (my !== seq) return;
   tags = data.tags; renderFilters();
-  $("#count").textContent = data.posts.length;
   for (const k of KINDS) {
     const list = data.posts.filter((p) => p.kind === k);
-    $("#n-" + k).textContent = list.length;
     $("#g-" + k).replaceChildren(...list.map(card));
     if (!list.length) $("#g-" + k).innerHTML = `<p class="empty">${msg}</p>`;
   }
@@ -124,6 +122,7 @@ function syncUrl(push) {
   if (q) sp.set("q", q);
   if (tag) sp.set("tag", tag);
   if (sort) sp.set("sort", sort);
+  if (step) sp.set("step", step);
   const url = path + (sp.toString() ? "?" + sp : "");
   if (url === location.pathname + location.search) return;
   history[push ? "pushState" : "replaceState"]({ current }, "", url);
@@ -135,7 +134,7 @@ function openPanel() {
   body.scrollTop = 0;
 }
 function closePanel(push = true) {
-  current = null;
+  current = null; step = "";
   document.body.classList.remove("split"); panel.setAttribute("aria-hidden", "true");
   document.querySelectorAll(".card.active").forEach((c) => c.classList.remove("active"));
   $("#contactBtn").classList.remove("on");
@@ -166,8 +165,8 @@ function enhance(box) {
   box.querySelectorAll("a[href^='http']").forEach((a) => { a.target = "_blank"; a.rel = "noopener"; });
 }
 
-async function openPost(slug, push = true) {
-  current = slug;
+async function openPost(slug, push = true, at = "") {
+  current = slug; step = at;
   $("#contactBtn").classList.remove("on");
   panel.classList.remove("is-contact");
   document.querySelectorAll(".card").forEach((c) => c.classList.toggle("active", c.dataset.slug === slug));
@@ -181,11 +180,13 @@ async function openPost(slug, push = true) {
       const meta = await m.json();
       const r = await fetch(`_data/posts/${encodeURIComponent(slug)}.md`);
       if (!r.ok) throw 0;
-      cache[slug] = { meta, md: (await r.text()).replace(/^---[\s\S]*?\n---\s*\n/, "") };
+      const g = meta.guide ? await fetch(`_data/posts/${encodeURIComponent(slug)}.json`) : null;
+      if (g && !g.ok) throw 0;
+      cache[slug] = { meta, guide: g && await g.json(), md: (await r.text()).replace(/^---[\s\S]*?\n---\s*\n/, "") };
     }
     if (current !== slug) return;
     await waitMarked();
-    const { meta, md } = cache[slug];
+    const { meta, md, guide } = cache[slug];
     document.title = `${meta.title} — LEE-YZ`;
     $("#crumb").textContent = meta.num || "";
     $("#crumbTags").innerHTML = (meta.tags || []).map((t) => `<button type="button" class="tag" data-tag="${esc(t)}">${esc(t)}</button>`).join("");
@@ -204,8 +205,16 @@ async function openPost(slug, push = true) {
       if (p && !p.textContent.trim() && !p.querySelector("img, video, iframe")) p.remove();
     });
     enhance(box);
-    body.innerHTML = `<div class="post-head"><h1>${esc(meta.title)}</h1><span class="meta">${fmt(meta.publishAt)}</span></div>`;
-    body.append(box);
+    body.innerHTML = `<div class="post-head"><h1>${esc(meta.title)}</h1>${guide ? "" : `<span class="meta">${fmt(meta.publishAt)}</span>`}</div>`;
+    if (box.childNodes.length) body.append(box);
+    const nav = document.createElement("nav"); nav.className = "nav"; nav.hidden = true;
+    if (guide) {
+      const { renderGuide } = await import("/assets/guide.js");
+      if (current !== slug) return;
+      const root = document.createElement("div"); root.className = "guide";
+      body.append(root);
+      renderGuide(root, guide, { slug, title: meta.title, step, footer: nav, onStep: (s) => { step = s; syncUrl(); } });
+    }
     box.querySelectorAll(".prompt").forEach((w) => { w.classList.add("short"); if (w.querySelector("pre").offsetHeight > 84) w.classList.remove("short"); });
 
     // 이전 · 다음 글 (같은 쪽 안에서)
@@ -215,7 +224,8 @@ async function openPost(slug, push = true) {
       if (i > -1 && current === slug) {
         const older = posts[i + 1], newer = posts[i - 1];
         const btn = (p, label, cls) => p ? `<button type="button" class="${cls}" data-open="${esc(p.slug)}"><span>${label}</span>${esc(p.title)}</button>` : "";
-        body.insertAdjacentHTML("beforeend", `<nav class="nav">${btn(older, "이전 글", "prev")}${btn(newer, "다음 글", "next")}</nav>`);
+        nav.innerHTML = btn(older, "이전 글", "prev") + btn(newer, "다음 글", "next");
+        if (nav.innerHTML) { body.append(nav); if (!guide) nav.hidden = false; }
       }
     } catch {}
   } catch {
@@ -228,7 +238,7 @@ async function openPost(slug, push = true) {
 async function openContact(push = true) {
   await siteReady;
   if (!site.email) { closePanel(push); return; }
-  current = "__contact";
+  current = "__contact"; step = "";
   document.querySelectorAll(".card.active").forEach((c) => c.classList.remove("active"));
   $("#contactBtn").classList.add("on");
   panel.classList.add("is-contact");
@@ -286,7 +296,7 @@ function route(push) {
     q = nq; tag = nt; sort = ns; q2.value = q;
     load();
   }
-  if (rest.startsWith("p/")) openPost(decodeURIComponent(rest.slice(2)), push);
+  if (rest.startsWith("p/")) openPost(decodeURIComponent(rest.slice(2)), push, sp.get("step") || "");
   else if (rest === "contact") openContact(push);
   else if (current) closePanel(push);
 }

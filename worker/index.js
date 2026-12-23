@@ -1,7 +1,7 @@
 // lee-yz.com Worker (포트폴리오). 프롬삐 블로그는 promppi/ 폴더의 별도 Worker(promppi.com)
 // - /api/posts : 발행 시각이 지난 글만 목록·검색으로 돌려줌 (예약 발행). kind=work(왼쪽) | info(오른쪽)
 // - /_data/*   : 아직 발행 전인 글 본문은 404
-// - /p/<slug>  : 목록 화면 + 우측 패널
+// - /p/<slug>  : 목록 화면 + 우측 패널. unlisted 글은 주소로만 열리고 검색에 잡히지 않음
 
 const INDEX = "/_data/index.json";
 
@@ -9,7 +9,7 @@ async function published(env, origin) {
   const res = await env.ASSETS.fetch(new Request(origin + INDEX));
   const posts = res.ok ? (await res.json()).posts : [];
   const now = Date.now();
-  return posts.filter((p) => !p.draft && Date.parse(p.publishAt) <= now);
+  return posts.filter((p) => !p.draft && Date.parse(p.publishAt) <= now); // unlisted는 목록에서만 뺀다
 }
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -32,7 +32,7 @@ export default {
     }
 
     if (path === "/api/posts") {
-      const all = (await published(env, url.origin)).sort((a, b) => Date.parse(b.publishAt) - Date.parse(a.publishAt));
+      const all = (await published(env, url.origin)).filter((p) => !p.unlisted).sort((a, b) => Date.parse(b.publishAt) - Date.parse(a.publishAt));
       if (url.searchParams.get("sort") === "old") all.reverse();
       const tags = [...new Set(all.flatMap((p) => p.tags))];
       const kind = url.searchParams.get("kind"), tag = url.searchParams.get("tag");
@@ -54,7 +54,7 @@ export default {
 
     // 데이터 파일: 목록 원본은 비공개, 본문은 발행된 글만
     if (path.startsWith("/_data/") && path !== "/_data/site.json") {
-      const m = path.match(/^\/_data\/posts\/([^/]+)\.md$/);
+      const m = path.match(/^\/_data\/posts\/([^/]+)\.(?:md|json)$/);
       const slug = m && decode(m[1]);
       if (!slug || !(await published(env, url.origin)).some((p) => p.slug === slug)) return notFound();
       const res = await env.ASSETS.fetch(request);
@@ -65,7 +65,12 @@ export default {
 
     // 글 주소로 바로 들어와도 목록 화면 + 우측 분할 패널로 열림
     if (path.startsWith("/p/") || path === "/contact") {
-      return env.ASSETS.fetch(new Request(url.origin + "/", request));
+      const res = await env.ASSETS.fetch(new Request(url.origin + "/", request));
+      const slug = decode(path.slice(3));
+      if (!(await published(env, url.origin)).some((p) => p.slug === slug && p.unlisted)) return res;
+      const out = new Response(res.body, res);
+      out.headers.set("x-robots-tag", "noindex");
+      return out;
     }
 
     return env.ASSETS.fetch(request);

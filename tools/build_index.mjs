@@ -1,7 +1,7 @@
 // 글(.md) 머리말을 읽어 public/_data/index.json 을 다시 만든다.
 // kind: work(작업 포트폴리오, 왼쪽) | info(정보성 콘텐츠, 오른쪽)
 // 글을 추가·수정한 뒤 `node tools/build_index.mjs` 실행 → 커밋·푸시.
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -31,6 +31,22 @@ const plain = (md) => md
   .replace(/[#>*_`~\-]+/g, " ")
   .replace(/\s+/g, " ").trim();
 
+// 정보성 글 템플릿(<slug>.json) 검사. 잘못된 채로 올라가지 않게 여기서 멈춘다
+const LABS = [...readFileSync(join(root, "public/assets/labs.js"), "utf8").matchAll(/^  (\w+): \{$/gm)].map((m) => m[1]);
+function guide(slug) {
+  const f = join(dir, `${slug}.json`);
+  if (!existsSync(f)) return false;
+  const g = JSON.parse(readFileSync(f, "utf8")), bad = (m) => { throw new Error(`${slug}.json: ${m}`); };
+  const has = (p) => existsSync(join(root, "public/assets/posts", slug, p));
+  for (const k of ["start", "end"]) for (const [i, q] of (g[k] || []).entries())
+    if (!q.q || !q.why || !(q.options?.length > 1) || !(q.answer in q.options)) bad(`${k} ${i + 1}번 문제의 q·options·answer·why 확인`);
+  if (g.pdf && !has(g.pdf)) bad(`${g.pdf} 없음`);
+  for (let i = 1; i <= (g.slides || 0); i++) if (!has(`slides/${i}.jpg`)) bad(`slides/${i}.jpg 없음`);
+  for (const t of g.try || []) if (!LABS.includes(t.type)) bad(`try 종류 '${t.type}' 없음 (${LABS.join(", ")})`);
+  if (!g.start?.length && !g.end?.length && !g.try?.length && !g.pdf && !g.slides) bad("내용 없음");
+  return true;
+}
+
 const posts = [];
 for (const f of readdirSync(dir).filter((f) => f.endsWith(".md"))) {
   const slug = f.replace(/\.md$/, "");
@@ -48,10 +64,12 @@ for (const f of readdirSync(dir).filter((f) => f.endsWith(".md"))) {
     cover: meta.cover || "",
     excerpt: meta.excerpt || plain(body).slice(0, 160),
     draft: meta.draft === true,
+    unlisted: meta.unlisted === true,
+    guide: guide(slug),
     text: plain(body).slice(0, 4000),
   });
 }
 posts.sort((a, b) => Date.parse(b.publishAt) - Date.parse(a.publishAt));
 writeFileSync(join(root, "public/_data/index.json"), JSON.stringify({ updated: new Date().toISOString(), posts }, null, 1) + "\n");
 console.log(`index.json: ${posts.length}개`);
-for (const p of posts) console.log(`  ${p.publishAt}  ${p.draft ? "[초안] " : ""}${p.kind}  ${p.slug}`);
+for (const p of posts) console.log(`  ${p.publishAt}  ${p.draft ? "[초안] " : ""}${p.unlisted ? "[주소로만] " : ""}${p.kind}  ${p.slug}`);
