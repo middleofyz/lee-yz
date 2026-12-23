@@ -254,7 +254,9 @@ function enhance(box) {
     const wrap = document.createElement("div"); wrap.className = "prompt";
     pre.replaceWith(wrap); wrap.appendChild(pre);
     const more = document.createElement("button"); more.className = "more"; more.type = "button"; more.textContent = "전체 보기";
-    more.onclick = () => { more.textContent = wrap.classList.toggle("open") ? "접기" : "전체 보기"; };
+    more.onclick = () => { more.textContent = wrap.classList.toggle("open") ? "접기" : "전체 보기"; pre.scrollTo(0, 0); };
+    pre.tabIndex = 0;
+    pre.addEventListener("scroll", () => wrap.classList.toggle("end", pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4), { passive: true });
     wrap.appendChild(more);
     const b = document.createElement("button"); b.className = "copy"; b.type = "button"; b.textContent = "복사";
     b.onclick = async () => {
@@ -265,17 +267,6 @@ function enhance(box) {
     wrap.appendChild(b);
   });
   box.querySelectorAll("a[href^='http']").forEach((a) => { a.target = "_blank"; a.rel = "noopener"; });
-}
-
-// 프롬프트 창이 4초 넘게 화면에 머물면 핑크 테두리가 켜지고, 벗어나면 꺼짐
-let promptEye;
-function watchPrompts(main) {
-  promptEye?.disconnect();
-  promptEye = new IntersectionObserver((es) => es.forEach(({ target: t, isIntersecting: on }) => {
-    clearTimeout(t._glow);
-    if (on) t._glow = setTimeout(() => t.classList.add("glow"), 4000); else t.classList.remove("glow");
-  }), { root: body, threshold: .4 });
-  main.querySelectorAll(".prompt").forEach((w) => promptEye.observe(w));
 }
 
 // 인스타그램 링크 → 미리보기 창 버튼. 카드 이미지 주소는 md 링크의 제목 칸에 띄어쓰기로 적는다
@@ -355,8 +346,8 @@ async function openPost(slug, push = true) {
       main.appendChild(hop);
     }
     body.append(main, figs, use);
-    main.querySelectorAll(".prompt").forEach((w) => { if (w.querySelector("pre").scrollHeight <= 176) w.classList.add("short"); });
-    watchPrompts(main); igWindow(use); evenFigs(figs);
+    main.querySelectorAll(".prompt").forEach((w) => { w.classList.add("short"); if (w.querySelector("pre").offsetHeight > 84) w.classList.remove("short"); });
+    igWindow(use); evenFigs(figs);
     const text = document.createElement("div"); text.className = "text foot-text";
     text.insertAdjacentHTML("beforeend", `<p class="ai">ai를 활용하여 생성된 컨텐츠입니다.</p>`);
     body.appendChild(text);

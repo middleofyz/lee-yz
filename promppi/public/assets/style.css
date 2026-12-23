@@ -4,7 +4,8 @@
   --bg: #fff;
   --ink: #3b393e;  /* 검정 대신 쓰는 짙은 회색 */
   --gap: clamp(32px, 3vw, 46px); /* 글 화면 구역 사이 여백 */
-  --band: #dcdbdf; /* 글 화면 위 헤더 · 아래 AI 안내 배경 */
+  --band: #dcdbdf; /* AI 안내 배경 */
+  --pink: #ffc2dc; /* 글 화면 위 헤더 · 맨 아래 이전/다음 글 */
   --fg: var(--ink);
   --muted: #8a8a8a;
   --line: #e6e6e6;
@@ -115,10 +116,11 @@ mark { background: var(--accent); color: #fff; padding: 0 2px; }
   display: flex; flex-direction: column;
 }
 body.split .panel { transform: none; }
-.panel-bar { flex: none; height: 41px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 var(--pad); background: var(--band); font-size: 13px; }
+.panel-bar { flex: none; height: 41px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 var(--pad); background: var(--pink); font-size: 13px; }
 .crumb-tags { flex: none; margin-right: auto; }
 .panel-bar .close { flex: none; }
-.panel-bar .crumb { min-width: 0; color: #5b5860; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.panel-bar .tag:not(:hover) { background: rgba(255,255,255,.82); }
+.panel-bar .crumb { min-width: 0; color: #8a2c56; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .panel-body { display: flex; flex-direction: column; flex: 1; overflow-y: auto; overscroll-behavior: contain; }
 .post-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: calc(var(--pad) + 6px) var(--pad) var(--gap); }
 .post-head h1 { font-size: clamp(18px, 1.6vw, 24px); font-weight: 500; letter-spacing: -0.02em; line-height: 1.35; }
@@ -138,20 +140,17 @@ body.split .panel { transform: none; }
 .text hr { border: 0; border-top: 1px solid var(--line); }
 .text code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; background: rgba(128,128,128,.18); padding: 1px 5px; border-radius: 4px; }
 .prompt { position: relative; background: var(--ink); color: #f2f2f2; --muted: #c3c0c8; border: 1px solid var(--ink); border-radius: 8px; }
-.prompt pre { white-space: pre-wrap; word-break: break-word; padding: 48px 14px 44px; font-size: 12.5px; line-height: 1.6; max-height: 172px; overflow: hidden; }
-.prompt.open pre { max-height: none; }
-.prompt.short pre { padding-bottom: 14px; max-height: none; }
-.prompt:not(.open):not(.short)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 44px; height: 28px; background: linear-gradient(rgba(255,255,255,0), rgba(255,255,255,.46)); pointer-events: none; }
+.prompt pre { white-space: pre-wrap; word-break: break-word; margin: 48px 0 44px; padding: 0 14px; font-size: 12.5px; line-height: 1.6; outline: none; }
+/* 접힌 상태: 4줄만 보이고 그 안에서 가로·세로로 스크롤 */
+.prompt:not(.open):not(.short) pre { white-space: pre; word-break: normal; height: 84px; overflow: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.28) transparent; }
+.prompt.short pre { margin-bottom: 14px; }
+.prompt:not(.open):not(.short)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 44px; height: 28px; background: radial-gradient(56% 100% at 50% 100%, rgba(255,255,255,.34), rgba(255,255,255,.12) 52%, rgba(255,255,255,0)); transition: opacity .25s; pointer-events: none; }
+.prompt.end::after { opacity: 0; }
 .prompt .more { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 44px; font-size: 12px; color: #fff; background: var(--ink); border-radius: 0 0 7px 7px; }
 .prompt.short .more { display: none; }
 .prompt pre code { background: none; padding: 0; }
 .prompt .copy { position: absolute; z-index: 1; right: 8px; top: 8px; font-size: 12px; padding: 4px 14px; border: 1px solid #77737c; border-radius: 999px; }
 .prompt .copy.done { background: var(--accent); border-color: var(--accent); color: #fff; }
-/* 프롬프트 창이 한동안 화면에 머물면 핑크 테두리가 은은하게 빛남 */
-.prompt { transition: border-color 1.2s ease, box-shadow 1.2s ease; }
-.prompt.glow { border-color: #ff8fbf; box-shadow: 0 0 0 1px rgba(255,143,191,.55), 0 0 16px rgba(255,95,162,.22); animation: glow 3.6s 1.2s ease-in-out infinite; }
-@keyframes glow { 50% { box-shadow: 0 0 0 1px rgba(255,143,191,.75), 0 0 28px 2px rgba(255,95,162,.38); } }
-@media (prefers-reduced-motion: reduce) { .prompt.glow { animation: none; } }
 /* 인스타그램 원본 보기: 캐러셀 4장을 담은 작은 미리보기 창 */
 .text a.igwin { display: block; width: min(400px, 82%); margin: var(--gap) auto 0; text-decoration: none; text-align: left; background: #fff; border: 1px solid #d5d3d9; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 20px rgba(59,57,62,.13); transition: transform .3s var(--ease), box-shadow .3s, border-color .3s; }
 .igwin:hover, .igwin:focus-visible { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 12px 28px rgba(59,57,62,.2); }
@@ -180,7 +179,7 @@ body.split .panel { transform: none; }
 .text .tagline { margin-top: 2em; }
 .panel-body > * { flex: none; }
 .text.foot-text { margin-top: auto; padding: 22px var(--pad); background: var(--band); }
-.panel-body > .nav { display: flex; justify-content: space-between; gap: 20px; padding: 20px var(--pad) 28px; background: #ffc2dc; color: var(--ink); font-size: 13px; }
+.panel-body > .nav { display: flex; justify-content: space-between; gap: 20px; padding: 20px var(--pad) 28px; background: var(--pink); color: var(--ink); font-size: 13px; }
 .nav button { text-align: left; font-weight: 600; word-break: keep-all; }
 .nav button:hover { text-decoration: underline; text-underline-offset: 3px; }
 .nav button.next { text-align: right; margin-left: auto; }
