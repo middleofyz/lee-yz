@@ -38,6 +38,7 @@ for (const f of readdirSync(dir).filter((f) => f.endsWith(".md"))) {
   if (Number.isNaN(Date.parse(meta.publishAt))) throw new Error(`${f}: publishAt 형식 오류 (예: 2026-12-24T09:00:00+09:00)`);
   posts.push({
     slug,
+    num: meta.num || "",
     title: meta.title,
     publishAt: meta.publishAt,
     category: meta.category || "Prompt",

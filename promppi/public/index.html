@@ -97,7 +97,7 @@ function card(p) {
   el.innerHTML = `
     <div class="thumb">${p.cover ? `<img src="${esc(p.cover)}" alt="" loading="lazy">` : ""}</div>
     <div class="info">
-      <span class="title">${hl(p.title)}</span>
+      <span class="title">${p.num ? `<span class="num">${esc(p.num)}</span>` : ""}${hl(p.title)}</span>
       ${p.excerpt ? `<span class="excerpt">${hl(p.excerpt)}</span>` : ""}
     </div>`;
   if (p.slug === current) el.classList.add("active");
@@ -171,9 +171,12 @@ function enhance(box) {
   box.querySelectorAll("pre").forEach((pre) => {
     const wrap = document.createElement("div"); wrap.className = "prompt";
     pre.replaceWith(wrap); wrap.appendChild(pre);
+    const more = document.createElement("button"); more.className = "more"; more.type = "button"; more.textContent = "전체 보기";
+    more.onclick = () => { more.textContent = wrap.classList.toggle("open") ? "접기" : "전체 보기"; };
+    wrap.appendChild(more);
     const b = document.createElement("button"); b.className = "copy"; b.type = "button"; b.textContent = "복사";
     b.onclick = async () => {
-      try { await navigator.clipboard.writeText(pre.innerText.trim()); b.textContent = "복사됨"; b.classList.add("done"); }
+      try { await navigator.clipboard.writeText(pre.textContent.trim()); b.textContent = "복사됨"; b.classList.add("done"); }
       catch { b.textContent = "길게 눌러 복사"; }
       setTimeout(() => { b.textContent = "복사"; b.classList.remove("done"); }, 1600);
     };
@@ -220,10 +223,13 @@ async function openPost(slug, push = true) {
     if (!figs.children.length && meta.cover) figs.innerHTML = `<figure><img src="${esc(abs(meta.cover))}" alt=""></figure>`;
     enhance(box);
 
-    body.innerHTML = `<div class="post-head"><h1>${esc(meta.title)}</h1><span class="meta">${fmt(meta.publishAt)}<span class="badge">${esc(meta.category || "Prompt")}</span></span></div>`;
-    body.appendChild(figs);
-    const text = document.createElement("div"); text.className = "text";
-    text.append(...box.childNodes);
+    body.innerHTML = `<div class="post-head"><h1>${meta.num ? `<span class="num">${esc(meta.num)}</span>` : ""}${esc(meta.title)}</h1><span class="meta">${fmt(meta.publishAt)}<span class="badge">${esc(meta.category || "Prompt")}</span></span></div>`;
+    const main = document.createElement("div"); main.className = "text main-text";
+    main.append(...box.childNodes);
+    body.append(main, figs);
+    main.querySelectorAll(".prompt").forEach((w) => { if (w.querySelector("pre").scrollHeight <= 330) w.classList.add("short"); });
+    const text = document.createElement("div"); text.className = "text foot-text";
+    text.insertAdjacentHTML("beforeend", `<p class="ai">ai를 활용하여 생성된 컨텐츠입니다.</p>`);
     if (meta.tags?.length) text.insertAdjacentHTML("beforeend", `<p class="tagline">${meta.tags.map((t) => `<button type="button" data-tag="${esc(t)}">#${esc(t)}</button>`).join("")}</p>`);
     body.appendChild(text);
 

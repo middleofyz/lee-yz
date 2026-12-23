@@ -10,7 +10,7 @@
 - `public/_data/contact.md`: 연락처 내용
 
 ## 글 올리기 (이 폴더에서)
-1. `public/_data/posts/<slug>.md` 작성 (머리말: title, publishAt, tags, cover, excerpt, category, draft)
+1. `public/_data/posts/<slug>.md` 작성 (머리말: num, title, publishAt, tags, cover, excerpt, category, draft)
 2. 이미지: `public/assets/posts/<slug>/` — 글 안에서는 `assets/posts/<slug>/파일` 로 씀
 3. `node tools/build_index.mjs` → 커밋·푸시 → Cloudflare 자동 배포
 
@@ -18,3 +18,5 @@
 - 초안: `draft: true`
 - 태그: `tags: [인물, 겨울]` — 누르면 `?tag=` 필터 화면
 - 본문의 코드 블록(```)은 '복사' 버튼이 달린 프롬프트 박스로 보임
+- 글 화면 순서: 제목 → 프롬프트(코드 블록) → 이용 설명 → 인스타그램 링크 → 이미지. md에는 이미지를 맨 아래에 둠
+- 번호: `num: 0001` — 목록·글 제목 앞에 표시, 파일 이름도 같은 번호
