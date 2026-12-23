@@ -52,7 +52,9 @@
   <section id="feed">
     <div class="feed-head">
       <h2>Archive</h2><span class="count" id="count"></span>
-      <span id="filters"></span>
+      <div class="sort" id="sort" role="group" aria-label="정렬"><button type="button" data-sort="">최신순</button><button type="button" data-sort="old">오래된순</button></div>
+      <div class="tagbar" id="tagbar" role="group" aria-label="태그"></div>
+      <input id="q2" class="q2" type="search" placeholder="검색" autocomplete="off" aria-label="목록 검색">
     </div>
     <div class="grid" id="grid"></div>
     <div class="sentinel" id="sentinel"></div>
@@ -67,9 +69,9 @@
 <script>
 const $ = (s) => document.querySelector(s);
 const BASE = new URL(document.baseURI).pathname; // "/"
-const grid = $("#grid"), qEl = $("#q"), panel = $("#panel"), body = $("#panelBody");
+const grid = $("#grid"), qEl = $("#q"), q2 = $("#q2"), panel = $("#panel"), body = $("#panelBody");
 const PAGE = 12;
-let offset = 0, total = Infinity, loading = false, q = "", tag = "", seq = 0, current = null, cache = {};
+let offset = 0, total = Infinity, loading = false, q = "", tag = "", sort = "", tags = [], seq = 0, current = null, cache = {};
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const hl = (s) => {
@@ -95,10 +97,9 @@ function card(p) {
   const el = document.createElement("article");
   el.className = "card"; el.dataset.slug = p.slug; el.tabIndex = 0;
   el.innerHTML = `
-    <div class="thumb">${p.cover ? `<img src="${esc(p.cover)}" alt="" loading="lazy">` : ""}</div>
+    <div class="thumb">${p.cover ? `<img src="${esc(p.cover)}" alt="" loading="lazy">` : ""}${p.tags?.length ? `<span class="tags">${tagsHtml(p.tags)}</span>` : ""}</div>
     <div class="info">
       <span class="title">${p.num ? `<span class="num">${esc(p.num)}</span>` : ""}${hl(p.title)}</span>
-      ${p.tags?.length ? `<span class="tags">${tagsHtml(p.tags)}</span>` : ""}
     </div>`;
   if (p.slug === current) el.classList.add("active");
   return el;
@@ -111,10 +112,12 @@ async function more() {
   const params = new URLSearchParams({ offset, limit: PAGE });
   if (q) params.set("q", q);
   if (tag) params.set("tag", tag);
+  if (sort) params.set("sort", sort);
   try {
     const data = await (await fetch(`api/posts?${params}`)).json();
     if (my !== seq) return;
     total = data.total;
+    if (data.tags) { tags = data.tags; renderFilters(); }
     $("#count").textContent = total;
     data.posts.forEach((p) => grid.appendChild(card(p)));
     offset += data.posts.length;
@@ -125,10 +128,12 @@ async function more() {
 }
 
 function renderFilters() {
-  const f = [];
-  if (tag) f.push(`<span class="filter">#${esc(tag)}<button type="button" data-clear="tag" aria-label="태그 필터 해제">✕</button></span>`);
-  if (q) f.push(`<span class="filter">“${esc(q)}”<button type="button" data-clear="q" aria-label="검색 해제">✕</button></span>`);
-  $("#filters").innerHTML = f.join(" ");
+  const bar = $("#tagbar"), x = bar.scrollLeft;
+  bar.innerHTML = ["", ...new Set([...tags, ...(tag ? [tag] : [])])].map((t) => `<button type="button" class="tag${t === tag ? " on" : ""}" aria-pressed="${t === tag}" data-tag="${esc(t)}">${esc(t || "전체")}</button>`).join("");
+  bar.scrollLeft = x;
+  document.querySelectorAll("#sort button").forEach((b) => { const on = b.dataset.sort === sort; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  for (const el of [qEl, q2]) if (el !== document.activeElement) el.value = q;
+  $("#searchbox").classList.toggle("open", !!q || document.activeElement === qEl);
 }
 
 function reset(scroll = false) {
@@ -145,6 +150,7 @@ function syncUrl(push) {
   const sp = new URLSearchParams();
   if (q) sp.set("q", q);
   if (tag) sp.set("tag", tag);
+  if (sort) sp.set("sort", sort);
   const url = path + (sp.toString() ? "?" + sp : "");
   if (url === location.pathname + location.search) return;
   history[push ? "pushState" : "replaceState"]({ current }, "", url);
@@ -280,8 +286,8 @@ async function openContact(push = true) {
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-tag]");
   if (t) { e.stopPropagation(); setTag(t.dataset.tag); return; }
-  const c = e.target.closest("[data-clear]");
-  if (c) { if (c.dataset.clear === "tag") tag = ""; else { q = ""; qEl.value = ""; closeSearch(); } reset(); return; }
+  const so = e.target.closest("[data-sort]");
+  if (so) { if (so.dataset.sort !== sort) { sort = so.dataset.sort; reset(true); } return; }
   const o = e.target.closest("[data-open]");
   if (o) { openPost(o.dataset.open); return; }
   const cardEl = e.target.closest(".card");
@@ -304,19 +310,19 @@ $("#searchBtn").onclick = () => $("#searchbox").classList.contains("open") && !q
 $("#searchLabel").onclick = openSearch;
 qEl.addEventListener("blur", () => { if (!qEl.value) $("#searchbox").classList.remove("open"); });
 let timer;
-qEl.addEventListener("input", () => {
-  clearTimeout(timer);
-  timer = setTimeout(() => { const v = qEl.value.trim(); if (v === q) return; q = v; reset(true); }, 250);
-});
-qEl.addEventListener("keydown", (e) => { if (e.key === "Enter") { clearTimeout(timer); q = qEl.value.trim(); reset(true); } });
+for (const el of [qEl, q2]) {
+  const run = () => { clearTimeout(timer); const v = el.value.trim(); if (v !== q) { q = v; reset(true); } };
+  el.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 250); });
+  el.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) run(); });
+}
 
 /* ── 시작 ── */
 function route(push) {
   const rest = location.pathname.slice(BASE.length);
   const sp = new URLSearchParams(location.search);
-  const nq = sp.get("q") || "", nt = sp.get("tag") || "";
-  if (nq !== q || nt !== tag || !grid.childElementCount) {
-    q = nq; tag = nt; qEl.value = q;
+  const nq = sp.get("q") || "", nt = sp.get("tag") || "", ns = sp.get("sort") === "old" ? "old" : "";
+  if (nq !== q || nt !== tag || ns !== sort || !grid.childElementCount) {
+    q = nq; tag = nt; sort = ns; qEl.value = q2.value = q;
     if (q) $("#searchbox").classList.add("open");
     seq++; offset = 0; total = Infinity; loading = false; grid.innerHTML = ""; renderFilters(); more();
   }

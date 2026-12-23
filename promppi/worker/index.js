@@ -43,12 +43,14 @@ export default {
 
       const q = norm(url.searchParams.get("q")).trim();
       const tag = url.searchParams.get("tag");
+      if (url.searchParams.get("sort") === "old") all.reverse();
+      const tags = [...new Set(all.flatMap((p) => p.tags || []))];
       let list = all;
       if (tag) list = list.filter((p) => (p.tags || []).includes(tag));
       if (q) {
         const words = q.split(/\s+/);
         list = list.filter((p) => {
-          const hay = norm([p.title, p.excerpt, (p.tags || []).join(" "), p.text].join(" "));
+          const hay = norm([p.num, p.title, p.excerpt, (p.tags || []).join(" "), p.text].join(" "));
           return words.every((w) => hay.includes(w));
         });
       }
@@ -56,7 +58,7 @@ export default {
       const offset = Math.max(0, parseInt(url.searchParams.get("offset") || "0", 10));
       const limit = Math.min(30, Math.max(1, parseInt(url.searchParams.get("limit") || "12", 10)));
       const page = list.slice(offset, offset + limit).map(({ text, draft, ...rest }) => rest);
-      return json({ total: list.length, offset, limit, posts: page });
+      return json({ tags, total: list.length, offset, limit, posts: page });
     }
 
     // 글 한 편 정보
