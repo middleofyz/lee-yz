@@ -1,15 +1,23 @@
 // promppi.com Worker
 // - /api/posts : 발행 시각이 지난 글만 목록·검색·페이지 단위로 돌려줌 (예약 발행)
 // - /_data/*   : 아직 발행 전인 글 본문은 404
+// - /m/<해시>.jpg : 개인 홈에서 승인한 글의 이미지 (KV)
 // - /p/<slug>  : 목록 화면 + 우측 패널
 
 const INDEX = "/_data/index.json";
 
+// 저장소의 글(index.json) + 개인 홈에서 승인한 글(D1). 번호가 같으면 D1 글을 쓴다
 async function loadIndex(env, origin) {
   const res = await env.ASSETS.fetch(new Request(origin + INDEX));
-  if (!res.ok) return [];
-  const data = await res.json();
-  return Array.isArray(data.posts) ? data.posts : [];
+  const data = res.ok ? await res.json() : {};
+  const files = Array.isArray(data.posts) ? data.posts : [];
+  let rows = [];
+  try {
+    rows = (await env.SITE.prepare("SELECT slug,num,title,publish_at,category,tags,cover,excerpt,substr(md,1,4000) text FROM posts WHERE publish_at<=?").bind(Date.now()).all()).results
+      .map(({ publish_at, tags, ...r }) => ({ ...r, tags: JSON.parse(tags || "[]"), publishAt: new Date(publish_at).toISOString(), draft: false }));
+  } catch (e) { console.error("D1", e.message); }
+  const own = new Set(rows.map((r) => r.slug));
+  return rows.concat(files.filter((f) => !own.has(f.slug)));
 }
 
 const isPublished = (p, now) => !p.draft && Date.parse(p.publishAt) <= now;
@@ -70,6 +78,14 @@ export default {
       return json(meta);
     }
 
+    // 승인한 글의 이미지: 이름이 내용 해시라 오래 저장해도 된다
+    const media = path.match(/^\/m\/([0-9a-f]{32})\.jpg$/);
+    if (media) {
+      const body = await env.MEDIA.get(media[1], "stream");
+      if (!body) return new Response("Not found", { status: 404 });
+      return new Response(body, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=31536000, immutable" } });
+    }
+
     // 데이터 파일: 목록 원본은 비공개, 본문은 발행된 글만
     if (path.startsWith("/_data/")) {
       if (path === INDEX) return new Response("Not found", { status: 404 });
@@ -78,6 +94,8 @@ export default {
         const slug = decodeURIComponent(m[1]);
         const post = (await loadIndex(env, url.origin)).find((p) => p.slug === slug);
         if (!post || !isPublished(post, now)) return new Response("Not found", { status: 404 });
+        const row = await env.SITE.prepare("SELECT md FROM posts WHERE slug=? AND publish_at<=?").bind(slug, now).first().catch(() => null);
+        if (row) return new Response(row.md, { headers: { "content-type": "text/markdown; charset=utf-8", "cache-control": "no-store" } });
         const res = await env.ASSETS.fetch(request);
         const out = new Response(res.body, res);
         out.headers.set("cache-control", "no-store");

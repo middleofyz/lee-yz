@@ -5,12 +5,15 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "preview_urls": false,
+  // 개인 홈에서 승인한 글(D1)과 그 이미지(KV). 쓰는 쪽은 개인 홈의 발행 엔진
+  "d1_databases": [{ "binding": "SITE", "database_name": "promppi-posts", "database_id": "e72f4ba7-40a0-4ae8-9662-df0f9575cbeb" }],
+  "kv_namespaces": [{ "binding": "MEDIA", "id": "89db9c0819d246a6b92da93f8dc0ff30" }],
   "assets": {
     "directory": "public",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     // 예약 발행을 지키기 위해 글 데이터와 API는 Worker가 먼저 받음 ("/"는 www 이동용)
-    "run_worker_first": ["/", "/api/*", "/_data/*", "/p/*", "/contact"]
+    "run_worker_first": ["/", "/api/*", "/_data/*", "/p/*", "/m/*", "/contact"]
   }
   // 도메인(promppi.com, www.promppi.com)은 Worker 사용자 지정 도메인으로 연결됨
 }
