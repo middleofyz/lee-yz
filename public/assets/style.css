@@ -2,6 +2,7 @@
 
 :root {
   --bg: #fff;
+  --ix-red: #ff3350; --ix-blue: #1f66ff; --ix-yellow: #e6ff2a; /* 인덱스 */
   --ink: #0a0a0a;
   --gap: clamp(32px, 3vw, 46px); /* 글 화면 구역 사이 여백 */
   --fg: var(--ink);
@@ -39,7 +40,7 @@ body.split .bar { width: calc(100% - var(--panel)); }
 .bar .on { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ── 사이트 제목 영역 (움직임은 crew.js) ── */
-.hero { --ix-red: #ff3350; --ix-blue: #1f66ff; --ix-yellow: #e6ff2a; position: relative; margin-top: 44px; height: clamp(170px, 24cqw, 380px); display: grid; place-items: center; }
+.hero { position: relative; margin-top: 44px; height: clamp(170px, 24cqw, 380px); display: grid; place-items: center; }
 .wordmark { font-size: 14cqw; font-weight: 500; letter-spacing: -.05em; line-height: .85; white-space: nowrap; }
 .wordmark { position: relative; }
 .wordmark .ch { display: inline-block; }
@@ -47,8 +48,13 @@ body.split .bar { width: calc(100% - var(--panel)); }
 .crew-stage { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .ix, .rig, .mini { position: absolute; left: 0; top: 0; }
 .ix-red { background: var(--ix-red); } .ix-blue { background: var(--ix-blue); } .ix-yellow { background: var(--ix-yellow); }
-.mini { background: url(crew/crew.webp) 0 0 / 700% 400% no-repeat; }
-.crew-floor { position: fixed; left: 0; bottom: 0; z-index: 9; width: 100%; height: clamp(82px, 9.9vw, 142px); overflow: hidden; pointer-events: none; transition: transform .35s var(--ease), width .45s var(--ease); }
+.mini { background: url(crew/crew.webp?v=2) 0 0 / 1200% 400% no-repeat; }
+.grip { position: absolute; left: 26%; top: 5%; width: 47%; height: 94%; pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.crew-air { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
+.holding, .holding * { cursor: grabbing !important; }
+.chip { position: absolute; left: 0; bottom: 0; border-radius: 1px; }
+.paint { position: absolute; left: 0; bottom: 0; width: 5px; height: 100%; transform: scaleY(0); transform-origin: 50% 100%; }
+.crew-floor { position: fixed; left: 0; bottom: 0; z-index: 9; width: 100%; height: clamp(74px, 9vw, 130px); overflow: hidden; pointer-events: none; transition: transform .35s var(--ease), width .45s var(--ease); }
 .crew-floor .mini { top: auto; bottom: 0; }
 .crew-floor.off { transform: translateY(100%); }
 body.split .crew-floor { width: calc(100% - var(--panel)); }

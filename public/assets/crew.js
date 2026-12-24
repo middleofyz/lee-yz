@@ -3,9 +3,12 @@
 (() => {
   const START = 3000;                       // 등장까지 기다리는 시간(ms)
   const TABS = [["yellow", 376], ["blue", 476], ["red", 576]]; // 아래부터. 색은 style.css의 --ix-*
-  const CW = 360, CH = 400, STAND = 372, EDGE = 8, FOOT = 6, SHEET = "assets/crew/crew.webp";
+  const CW = 360, CH = 400, STAND = 372, EDGE = 8, FOOT = 6, SHEET = "assets/crew/crew.webp?v=2";
   const ROW = { R: 0, B: 1, Y: 2, W: 3 };
-  const F = { stand: 0, step: 1, pass: 2, push: 3, push2: 4, up: 5, hit: 6, point: 3, wave: 5 };
+  const COLS = 12, F = { stand: 0, step: 1, pass: 2, push: 3, push2: 4, up: 5, hit: 6, point: 3, wave: 5, kick: 7, arms: 8, fixA: 9, fixB: 10, rest: 11 };
+  const SIZE = .8;                          // 미니어처 크기
+  const TOUCH = new Set(["push", "push2", "hit", "fixA", "fixB"]);                       // 왼쪽 끝이 닿는 그림
+  const HEAD = { push: 90, push2: 90, hit: 206, fixA: 145, fixB: 135 };                  // 닿는 그림의 머리 위치(칸 px)
 
   const hero = document.getElementById("hero"), h1 = hero?.querySelector(".wordmark");
   if (!h1) return;
@@ -15,7 +18,7 @@
   const ease = (t) => t * t * (3 - 2 * t);
   const rand = (a, b) => a + Math.random() * (b - a);
 
-  let letters = [], ink, base, stage, floor, rig, tabs = [], M;
+  let letters = [], ink, base, stage, floor, air, rig, tabs = [], M, showing = false, held = null;
   let p = 0, v = 0, hop = 0;                // 제목: 밀린 정도, 힘, 튐
   let rigX = 400;
   const actors = [], jobs = new Set();
@@ -30,7 +33,7 @@
     const cs = getComputedStyle(h1), g = document.createElement("canvas").getContext("2d");
     g.font = `${cs.fontWeight} 200px ${cs.fontFamily}`;
     const a = g.measureText(text[0]), z = g.measureText(text.at(-1));
-    ink = { l: -a.actualBoundingBoxLeft / 200, r: z.actualBoundingBoxRight / 200 };
+    ink = { l: -a.actualBoundingBoxLeft / 200, r: z.actualBoundingBoxRight / 200, h: a.actualBoundingBoxAscent / 200 };
     h1.setAttribute("aria-label", text);
     h1.textContent = "";
     letters = [...text].map((c) => { const s = document.createElement("span"); s.className = "ch"; s.textContent = c; s.setAttribute("aria-hidden", "true"); h1.append(s); return s; });
@@ -45,44 +48,100 @@
     const pad = parseFloat(getComputedStyle(document.querySelector(".feed-head")).paddingLeft);
     const info = document.querySelector(".lane.info").getBoundingClientRect().left - box.left;
     const y = h1.offsetTop + base.offsetTop + base.offsetHeight;
-    const pitch = Math.min(78 * s, y / 3.3), h = pitch * .92;
+    // 인덱스 3장 묶음의 세로 가운데 = 글자의 세로 가운데
+    const mid = y - ink.h * em / 2, pitch = Math.min(105 * s, (Math.min(mid, H - mid) - 12 * s) / 1.5), h = pitch * .93, yt = mid + pitch * 1.5 - (pitch - h) / 2;
     const l = h1.offsetLeft + letters[0].offsetLeft + ink.l * em, z = h1.offsetLeft + letters.at(-1).offsetLeft + ink.r * em;
     const ends = TABS.map(([, w]) => Math.min(info + w * s, W - pad));
-    M = { W, H, s, y, pitch, h, info, ends, l, z, go: pad - l, k: Math.max(103 * pitch / 78, 44) / STAND };
+    M = { W, H, s, y, yt, pitch, h, info, ends, l, z, go: pad - l, k: Math.max(97 * Math.min(s, H / 325), 44) * SIZE / STAND };
     letters.forEach((c) => { c.style.transformOrigin = `0 ${y - h1.offsetTop - c.offsetTop}px`; });
-    tabs.forEach((t, i) => { t.el.style.cssText = `width:${ends[i] - info}px;height:${h}px;top:${y - pitch * i - h}px;border-radius:0 ${h * .22}px ${h * .22}px 0`; });
+    tabs.forEach((t, i) => { t.el.style.cssText = `width:${ends[i] - info}px;height:${h}px;top:${yt - pitch * i - h}px;border-radius:0 ${h * .22}px ${h * .22}px 0`; });
     if (rig) {
-      const g = 6 * s, R = W + 60 * s, d1 = y - pitch, d2 = y - pitch * 2, a = ends[1] + g, b = ends[2] + g, w = Math.max(1.4, 3 * s);
+      const g = 6 * s, R = W + 60 * s, d1 = yt - pitch, d2 = yt - pitch * 2, a = ends[1] + g, b = ends[2] + g, w = Math.max(1.4, 3 * s);
       const col = (x0, x1, t, u) => `M${x0} ${u}V${t}M${x1} ${u}V${t}`, x = (x0, x1, t, u) => `M${x0} ${u}L${x1} ${t}M${x0} ${t}L${x1} ${u}`;
       const i = 8 * s, m = b - 4 * s;
-      rig.innerHTML = `<svg width="${R}" height="${H}" fill="none" stroke="currentColor"><path stroke-width="${w * 1.4}" d="M${a} ${d1}H${R}M${b} ${d2}H${R}"/><path stroke-width="${w}" d="${col(a + i, m, d1, y)}${col(b + i, W - i, d2, y)}"/><path stroke-width="${w / 2}" d="${x(a + i, m, d1, y)}${x(b + i, W - i, d1, y)}${x(b + i, W - i, d2, d1)}"/></svg>`;
+      rig.innerHTML = `<svg width="${R}" height="${H}" fill="none" stroke="currentColor"><path stroke-width="${w * 1.4}" d="M${a} ${d1}H${R}M${b} ${d2}H${R}"/><path stroke-width="${w}" d="${col(a + i, m, d1, yt)}${col(b + i, W - i, d2, yt)}"/><path stroke-width="${w / 2}" d="${x(a + i, m, d1, yt)}${x(b + i, W - i, d1, yt)}${x(b + i, W - i, d2, d1)}"/></svg>`;
     }
-    if (floor) M.fk = clamp(76, W * .092, 132) / STAND;
+    if (floor) M.fk = clamp(76, W * .092, 132) * SIZE / STAND;
   }
 
   /* ── 미니어처 ── */
   function actor(who, x, onFloor) {
-    const a = { who, x, lv: 0, f: "stand", right: false, dist: 0, floor: onFloor, el: div("mini", onFloor ? floor : stage) };
+    const a = { who, x, lv: 0, low: false, f: "stand", right: false, dist: 0, up: 0, sq: 0, floor: onFloor, el: div("mini", onFloor ? floor : stage) };
+    a.grip = div("grip", a.el);
+    a.grip.addEventListener("pointerdown", (e) => grab(a, e));
     actors.push(a); return a;
   }
   const kOf = (a) => a.floor ? M.fk : M.k;
   const off = (a, cells) => cells * kOf(a) / M.s;   // 그림 칸 px → u
-  function draw(a) {
-    const k = kOf(a), touch = a.who !== "W" && /^(push|push2|hit)$/.test(a.f);
-    const left = a.x * M.s - (touch ? EDGE : a.f === "up" && a.who === "Y" ? -18 : CW / 2) * k;
-    const top = (a.floor ? 0 : M.y - a.lv * M.pitch - CH * k) + FOOT * k;
-    const y = top - (a.f === "pass" ? 5 * k : 0);
-    const st = a.el.style;
+  const cell = (st, f, who, k) => {
     st.width = `${CW * k}px`; st.height = `${CH * k}px`;
-    st.backgroundPosition = `${F[a.f] / 6 * 100}% ${ROW[a.who] / 3 * 100}%`;
-    st.transform = `translate(${left}px,${y}px)${a.right ? " scaleX(-1)" : ""}`;
+    st.backgroundPosition = `${F[f] / (COLS - 1) * 100}% ${ROW[who] / 3 * 100}%`;
+  };
+  function draw(a) {
+    const k = kOf(a), touch = TOUCH.has(a.f), head = touch ? HEAD[a.f] : CW / 2;
+    const edge = touch ? EDGE : a.f === "up" && a.who === "Y" ? -18 : CW / 2;
+    const left = a.x * M.s - (a.right ? CW - edge : edge) * k;
+    const top = (a.floor ? 0 : (a.low ? M.yt : M.y) - a.lv * M.pitch - CH * k) + FOOT * k;
+    const y = top - (a.f === "pass" ? 5 * k : 0) - a.up * k;
+    cell(a.el.style, a.f, a.who, k);
+    a.el.style.transform = `translate(${left}px,${y}px)${a.right ? " scaleX(-1)" : ""}${a.sq ? ` scale(${1 + a.sq * .5},${1 - a.sq})` : ""}`;
+    if (a.head !== head) { a.head = head; a.grip.style.left = `${(head - 85 + (touch ? 20 : 0)) / CW * 100}%`; }
+  }
+
+  /* ── 잡아서 끌기 ── */
+  function grab(a, e) {
+    if (held || e.button > 0) return;
+    e.preventDefault();
+    const k = kOf(a), el = div("mini", air), sx = e.clientX, sy = e.clientY;
+    const box = a.el.getBoundingClientRect(), hx = box.left + (a.right ? CW - a.head : a.head) * k;
+    const h = held = { a, x: hx, y: box.top + 28 * k, tx: sx, ty: sy, t: 0, ang: 0, spin: 0, free: false };
+    let moved = false;
+    a.el.style.opacity = 0; document.documentElement.classList.add("holding");
+    try { a.grip.setPointerCapture(e.pointerId); } catch {}
+    const paintHeld = () => {
+      const n = Math.floor(h.t * 9) % 4;
+      cell(el.style, n % 2 ? "arms" : "kick", a.who, k);
+      el.style.transformOrigin = `50% ${28 / CH * 100}%`;
+      el.style.transform = `translate(${h.x - CW / 2 * k}px,${h.y - 28 * k}px) rotate(${h.ang + 5 * Math.sin(h.t * 21)}deg)${n > 1 ? " scaleX(-1)" : ""}`;
+    };
+    const swing = (dt) => {
+      const px = h.x, q = 1 - Math.exp(-dt * 26);
+      h.t += dt; h.x += (h.tx - h.x) * q; h.y += (h.ty - h.y) * q;
+      const vx = dt ? (h.x - px) / dt : 0;       // 끄는 방향 반대로 몸이 흔들린다
+      h.spin += ((clamp(-55, vx * .06, 55) - h.ang) * 130 - h.spin * 7) * dt; h.ang += h.spin * dt;
+      paintHeld();
+    };
+    swing.who = "air"; jobs.add(swing); paintHeld(); wake();
+    const move = (ev) => { if (ev.pointerId !== e.pointerId) return; h.tx = ev.clientX; h.ty = ev.clientY; if (Math.hypot(h.tx - sx, h.ty - sy) > 5) moved = true; };
+    const drop = async (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      for (const [t, f] of [["pointermove", move], ["pointerup", drop], ["pointercancel", drop]]) removeEventListener(t, f);
+      document.documentElement.classList.remove("holding");
+      jobs.delete(swing);
+      const x0 = h.x, y0 = h.y, a0 = h.ang, far = Math.hypot(x0 - box.left, y0 - box.top);
+      await run(clamp(.3, far / 1300, .75), (q, dt) => {     // 원래 자리로 포물선을 그리며 돌아간다
+        const b = a.el.getBoundingClientRect(), w = ease(q);
+        h.t += dt; h.ang = a0 * (1 - w);
+        h.x = x0 + (b.left + (a.right ? CW - a.head : a.head) * k - x0) * w;
+        h.y = y0 + (b.top + 28 * k - y0) * w - Math.sin(Math.PI * q) * Math.min(120, far * .25);
+        paintHeld();
+      }, "air");
+      el.remove(); a.el.style.opacity = "";
+      await run(.45, (q) => { a.sq = .22 * Math.cos(q * 14) * (1 - q) ** 2; }, "air");
+      a.sq = 0; held = null;
+      // 끌지 않고 누르기만 했으면 뒤에 가려진 것이 눌린다
+      if (!moved && ev.type === "pointerup") { a.grip.style.pointerEvents = "none"; document.elementFromPoint(sx, sy)?.closest(".card, button, a")?.click(); a.grip.style.pointerEvents = ""; }
+    };
+    for (const [t, f] of [["pointermove", move], ["pointerup", drop], ["pointercancel", drop]]) addEventListener(t, f);
   }
 
   /* ── 시간 ── */
-  const run = (sec, fn) => new Promise((done) => {
+  // who: 이 동작의 주인. 잡혀 있는 동안 주인의 동작이 멈춘다. 꽂는 순서 중에는 제목 쪽 전체가 함께 멈춘다
+  const run = (sec, fn, who) => new Promise((done) => {
     let t = 0; const job = (dt) => { t += dt; const q = Math.min(1, t / sec); fn?.(q, dt); if (q === 1) { jobs.delete(job); done(); } };
-    jobs.add(job);
+    job.who = who; jobs.add(job);
   });
+  const paused = (j) => held && j.who !== "air" && (j.who === held.a || (showing && !held.a.floor && !j.who?.floor));
   function walk(a, x, speed = 170) {
     a.right = x > a.x;
     return new Promise((done) => {
@@ -91,21 +150,22 @@
         a.x += a.right ? d : -d; stride(a, d, "step", "pass");
         if (Math.abs(x - a.x) < .01) { a.f = "stand"; a.right = false; jobs.delete(job); done(); }
       };
-      jobs.add(job);
+      job.who = a; jobs.add(job);
     });
   }
   function stride(a, d, one, two) { a.dist += d; a.f = Math.floor(a.dist / off(a, 78)) % 2 ? two : one; }
-  async function pose(a, f, sec) { a.f = f; await run(sec); a.f = "stand"; }
+  async function pose(a, f, sec) { a.f = f; await run(sec, null, a); a.f = "stand"; }
+  async function cheer(a) { a.f = "rest"; await run(1.2, (q) => { a.up = 45 * Math.abs(Math.sin(q * Math.PI * 3)); }, a); a.up = 0; a.f = "stand"; }
 
   let last = 0, seen = true, raf = 0;
   function tick(now) {
     raf = 0;
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
-    for (const j of [...jobs]) j(dt);
+    for (const j of [...jobs]) if (!paused(j)) j(dt);
     paint();
     wake();
   }
-  function wake() { if (!raf && seen && jobs.size) raf = requestAnimationFrame(tick); }
+  function wake() { if (!raf && (seen || held) && jobs.size) raf = requestAnimationFrame(tick); }
   function titleX(i) { return p * M.go - v * 14 * M.s * i / 5; }
   function paint() {
     letters.forEach((c, i) => { c.style.transform = `translate(${titleX(i)}px,${-hop * 5 * M.s * (1 + i % 2)}px) rotate(${-v * (1 + i * 1.2)}deg)`; });
@@ -149,29 +209,38 @@
     run(.32, (q) => { const b = Math.sin(Math.PI * q) * (1 - q); t.hit = 14 * b; hop = b; who.x = end(i) - t.hit; });
   }
 
-  async function hammer(who) {
-    who.x = end(0);
-    for (let n = 0; n < 2; n++) {
-      who.f = "up"; await run(.26);
-      who.f = "hit"; run(.2, (q) => { tabs[0].hit = 7 * Math.sin(Math.PI * q); });
-      await run(.22);
+  // 노란 인덱스 끝 또는 화면 끝을 망치로 두드린다
+  async function hammer(who, times = 2, onHit = (q) => { tabs[0].hit = 7 * Math.sin(Math.PI * q); }) {
+    for (let n = 0; n < times; n++) {
+      who.f = "up"; await run(.26, null, who);
+      who.f = "hit"; run(.2, onHit, who); if (who.floor) chips(who);
+      await run(.22, null, who);
     }
-    who.x += off(who, 198); who.f = "stand";
+  }
+  function chips(a) {                       // 망치질할 때 튀는 조각
+    const k = M.fk, right = a.right, x0 = right ? M.W : 0;
+    for (let i = 0; i < 4; i++) {
+      const c = div(`chip ix-${["red", "blue", "yellow"][i % 3]}`, floor), vx = rand(60, 190) * (right ? -1 : 1), vy = rand(120, 260), z = rand(9, 16) * k * 2;
+      c.style.width = c.style.height = `${z}px`;
+      run(.6, (q) => { const t = q * .6; c.style.transform = `translate(${x0 + vx * t - (right ? z : 0)}px,${-(150 * k + vy * t - 620 * t * t)}px) rotate(${q * 400}deg)`; c.style.opacity = q > .7 ? (1 - q) / .3 : 1; }, a).then(() => c.remove());
+    }
   }
 
   async function show() {
+    showing = true;
     const R = actor("R", 1500), B = actor("B", -70), Y = actor("Y", 1600), W = actor("W", 1720);
     wander();
     await Promise.all([
       walk(B, 1105, 260),
-      (async () => { await walk(R, 1140); await run(.4); await walk(R, 1190); })(),
+      (async () => { await walk(R, 1140); await run(.4, null, R); await walk(R, 1190); })(),
       (async () => { await walk(Y, 1280); await pose(Y, "up", .5); await run(.3); await pose(Y, "up", .4); })(),
       (async () => { await walk(W, 1385); await pose(W, "wave", .9); })(),
     ]);
     await pushTitle([B, R, Y], W);
     run(.9, (q) => { rigX = 400 * (1 - ease(q)); });
     await Promise.all([B, R, Y, W].map((a, i) => walk(a, 1540 + i * 10, 520)));
-    const one = insert(0, Y).then(() => run(.3)).then(() => hammer(Y));
+    for (const a of [B, R, Y, W]) a.low = true;   // 이제부터 인덱스 아랫변이 바닥
+    const one = insert(0, Y).then(() => run(.3)).then(() => hammer(Y)).then(() => { Y.x += off(Y, 198); Y.f = "stand"; });
     await run(.55); const two = insert(1, B);
     await run(.55); await insert(2, R); await two; await one;
     await run(.3);
@@ -180,27 +249,67 @@
     await Promise.all([run(1.5, (q) => { const d = 400 * q * q; rigX = d; B.x = b + d; R.x = r + d; }), walk(Y, 1262, 130)]);
     for (const a of [B, R]) { a.el.remove(); actors.splice(actors.indexOf(a), 1); }
     rig.remove(); rig = null;
+    showing = false;
+    cheer(Y).then(() => idleY(Y));
     await walk(W, 1376); await pose(W, "wave", 1.2);
-    idle(Y, 1240, 1300); idle(W, 1350, 1405, "wave");
+    idleW(W);
   }
 
-  async function idle(a, lo, hi, extra) {
+  async function idleY(a) {
     for (;;) {
-      await run(rand(2, 5));
-      if (extra && Math.random() < .4) await pose(a, extra, 1); else await walk(a, rand(lo, hi), 80);
+      await run(rand(2, 5), null, a);
+      const r = Math.random();
+      if (r < .3) { await walk(a, end(0) + off(a, 198), 90); a.x = end(0); await hammer(a, 3); a.x += off(a, 198); a.f = "stand"; }
+      else if (r < .5) await cheer(a);
+      else await walk(a, rand(1190, 1290), 80);
+    }
+  }
+  async function idleW(a) {
+    for (;;) {
+      await run(rand(2, 5), null, a);
+      const r = Math.random();
+      if (r < .3) await pose(a, "wave", 1); else if (r < .6) await pose(a, "rest", 2.6); else await walk(a, rand(1345, 1410), 80);
     }
   }
 
+  // 화면 끝 수리: 빨강은 페인트칠, 파랑은 볼트 조이기, 노랑은 망치질
+  async function fixEdge(a, right, speed) {
+    const gap = off(a, a.who === "Y" ? 198 : 137);
+    await walk(a, right ? 1440 - gap : gap, speed);
+    a.right = right; a.x = right ? 1440 : 0;
+    if (a.who === "Y") await hammer(a, 4, null);
+    else if (a.who === "B") for (let n = 0; n < 6; n++) { a.f = n % 2 ? "fixB" : "fixA"; await run(n % 2 ? .3 : .22, null, a); }
+    else {
+      const bar = div("paint ix-red", floor);
+      if (right) bar.style.left = "auto", bar.style.right = 0;
+      for (let n = 0; n < 5; n++) {
+        a.f = n % 2 ? "fixB" : "fixA";
+        await run(.42, (q) => { bar.style.transform = `scaleY(${Math.min(1, (n + q) / 3)})`; }, a);
+      }
+      run(2.5, (q) => { bar.style.opacity = q < .6 ? 1 : (1 - q) / .4; }, a).then(() => bar.remove());
+    }
+    a.f = "stand"; a.right = false; a.x = right ? 1440 - gap : gap;
+    await run(.4, null, a);
+    if (Math.random() < .6) await rest(a);
+  }
+  // 앉아서 한 잔, 땀 닦기, 만세
+  const rest = (a) => a.who === "Y" ? cheer(a) : pose(a, "rest", a.who === "R" ? 3.2 : 1.6);
+
   function wander() {
-    const small = M.W < 600, crew = (small ? "RB" : "RBY").split("");
-    crew.forEach(async (who, i) => {
-      const a = actor(who, i % 2 ? -110 : 1550, true), sp = small ? 260 : rand(85, 120), n = crew.length;
-      await run(i * .5);
+    const small = M.W < 600, crew = small ? "RB" : "RBY", n = crew.length, all = [];
+    [...crew].forEach(async (who, i) => {
+      const a = actor(who, i % 2 ? -110 : 1550, true), sp = small ? 260 : rand(85, 120);
+      all.push(a);
+      const clear = (x) => all.every((o) => o === a || Math.abs((o.to ?? o.x) - x) > off(a, 260));
+      const go = (x) => { a.to = x; return x; };
+      await run(i * .5 + .01, null, a);
+      await walk(a, go(1440 * ((i * 2 + 1) % n + .5) / n), sp);   // 서로 다른 구역에서 시작
       for (;;) {
-        // 서로 다른 구역에서 시작해 화면 전체를 오간다
-        const to = a.first ? rand(60, 1380) : 1440 * ((i * 2 + 1) % n + .5) / n; a.first = true;
-        if (Math.abs(to - a.x) < 120) { await run(.2); continue; }
-        await walk(a, to, sp); await run(rand(.8, 3));
+        await run(rand(.8, 2.4), null, a);
+        const r = Math.random(), right = Math.random() < .5;
+        if (r < .4 && clear(right ? 1400 : 40)) { go(right ? 1400 : 40); await fixEdge(a, right, sp); }
+        else if (r < .55) await rest(a);
+        else { let x, t = 0; do x = rand(80, 1360); while (++t < 12 && (!clear(x) || Math.abs(x - a.x) < 150)); await walk(a, go(x), sp); }
       }
     });
   }
@@ -218,6 +327,7 @@
     if (!still.matches) {
       rig = div("rig", stage);
       floor = div("crew-floor", document.body); floor.setAttribute("aria-hidden", "true");
+      air = div("crew-air", document.body); air.setAttribute("aria-hidden", "true");
     } else p = 1;
     measure(); paint();
     new ResizeObserver(() => { measure(); paint(); }).observe(hero);
