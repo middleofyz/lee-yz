@@ -40,7 +40,7 @@
 
 - 본문은 적은 순서대로 보인다. 이미지는 패널 폭을 채우고, `![](주소 "캡션")` 의 따옴표 안이 캡션
 - 예약 발행(`publishAt` 미래 시각)·초안(`draft: true`)은 사이트에서만 숨겨진다. 저장소가 공개라서 비공개 자료는 커밋하지 않는다
-- 홈 제목 모션: `public/assets/crew.js`(순서·시간), 색은 `style.css`의 `--ix-*`, 그림은 `assets/crew/crew.webp`(12칸×4줄: 빨강·파랑·노랑·흰 모자)
+- 홈 제목 모션: `public/assets/crew.js`(순서·시간), 색은 `style.css`의 `--ix-*`, 그림은 `assets/crew/crew.webp`(14칸×4줄: 빨강·파랑·노랑·흰 모자)
 - 색: 아래 '색상'의 팔레트만 쓴다
 - `public/_data/site.json`: `instagram`(주소)·`email`. 비어 있으면 상단 메뉴에 나오지 않는다
 
