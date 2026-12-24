@@ -184,7 +184,7 @@ body.split .panel { transform: none; }
 .steps button { flex: none; padding: 12px 0; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .steps button:hover { color: var(--fg); }
 .steps button[aria-current] { color: var(--fg); border-color: var(--fg); }
-/* 단계 하나가 탭과 아래 버튼 사이를 한 쪽으로 꽉 채운다. --page·--head는 guide.js가 잰 높이 */
+/* 단계 하나가 탭 아래를 한 쪽으로 꽉 채운다. --page·--head는 guide.js가 잰 높이 */
 .step { display: flex; flex-direction: column; min-height: var(--page); padding: clamp(22px, 4.5dvh, 46px) var(--pad); }
 .steps + .step { min-height: calc(var(--page) - var(--head)); }
 .step > * { transition: opacity .5s ease, transform .65s var(--ease); }
@@ -192,6 +192,13 @@ body.split .panel { transform: none; }
 .step.below > * { opacity: 0; transform: translateY(72px); }
 .step.above > * { opacity: 0; transform: translateY(-48px); }
 .step > .book { margin-block: auto; }
+.step.end.done { min-height: 0; }
+.recs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 12px; margin-top: 16px; }
+.recs .pic { display: block; aspect-ratio: 16 / 9; margin-bottom: 8px; background: #1a1a1a; overflow: hidden; }
+.recs img { width: 100%; height: 100%; object-fit: cover; transition: scale .4s var(--ease); }
+.recs a { font-size: 14px; line-height: 1.45; }
+.recs a > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.recs a:hover img { scale: 1.04; } .recs a:hover > span:last-child { text-decoration: underline; text-underline-offset: 3px; }
 .fans { margin-top: 28px; }
 .fans ul { margin-top: 8px; list-style: none; }
 .fans li { padding: 11px 0; font-size: 15px; line-height: 1.55; border-top: 1px solid var(--line); }
@@ -201,18 +208,12 @@ body.split .panel { transform: none; }
 @media (max-height: 820px) { .step .opt { min-height: 44px; padding-block: 9px; } .step .opts { gap: 6px; margin-top: 8px; } .step .panes { margin-top: 12px; } }
 @media (prefers-reduced-motion: reduce) { .step > * { transition: none; transform: none !important; } }
 @media (pointer: coarse) {
-  .panel-body.paged { scroll-snap-type: y mandatory; scroll-padding: var(--tabs) 0 var(--bar); }
+  .panel-body.paged { scroll-snap-type: y mandatory; scroll-padding: var(--tabs) 0 0; }
   .step { scroll-snap-align: start; scroll-snap-stop: always; }
   .steps + .step { scroll-margin-top: var(--head); }
-  .paged > .nav { scroll-snap-align: end; }
 }
 .step h3 { font-size: clamp(17px, 1.4vw, 20px); font-weight: 600; line-height: 1.5; letter-spacing: -.01em; outline: none; }
-/* 언제든 다음 단계로 갈 수 있게 아래에 늘 보이는 작은 버튼 */
-.step-nav { position: sticky; bottom: 0; z-index: 3; margin-top: auto; display: flex; justify-content: space-between; padding: 4px calc(var(--pad) - 10px); background: #242424; }
-.step-nav button { padding: 9px 10px; font-size: 13px; line-height: 20px; color: #c4c4c4; }
-.step-nav button:hover { color: var(--fg); }
-.step-nav button:disabled { visibility: hidden; }
-.guide :is(.primary, .line) { display: block; width: 100%; min-height: 50px; padding: 13px 16px; border-radius: 8px; font-size: 15px; font-weight: 600; line-height: 24px; text-align: center; scroll-margin-bottom: 64px; }
+.guide :is(.primary, .line) { display: block; width: 100%; min-height: 50px; padding: 13px 16px; border-radius: 8px; font-size: 15px; font-weight: 600; line-height: 24px; text-align: center; scroll-margin-bottom: 24px; }
 .guide .primary { margin-top: 24px; background: #f2f2f2; color: #0a0a0a; }
 .guide .line { background: #1f1f1f; }
 .guide .primary:hover { background: #fff; } .guide .line:hover { background: #2c2c2c; }
@@ -243,7 +244,7 @@ body.split .panel { transform: none; }
 .opt.right { background: var(--hit); color: var(--hit-ink); } .blank.right { background: var(--hit); color: var(--hit-ink); }
 .opt.wrong { background: var(--miss); color: var(--miss-text); } .blank.wrong { background: var(--miss); color: var(--miss-text); }
 .opt:is(.right, .wrong):not(.now) { opacity: .5; } .opt:is(.right, .wrong):not(.now):hover { opacity: .8; }
-.why { scroll-margin-bottom: 64px; font-size: 15px; line-height: 1.75; }
+.why { scroll-margin-bottom: 24px; font-size: 15px; line-height: 1.75; }
 .why:not(:empty) { margin-top: 14px; padding: 16px; border-radius: 8px; background: #161210; }
 .why.right { color: var(--hit-text); } .why.wrong { color: var(--miss-text); }
 .why strong { display: block; font-size: 13px; font-weight: 600; margin-bottom: 2px; }
@@ -349,6 +350,7 @@ body.split .panel { transform: none; }
   .pane:not(:only-child) .lab-stage > * { zoom: .56; }
   .panel-bar .home { display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin: 0 -6px 0 -10px; }
   .panel-bar .home svg { width: 21px; height: 21px; }
+  .recs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 10px; }
   .hand { width: 48px; height: 48px; margin-left: -24px; bottom: 6%; }
   .dict .acts { top: 10px; right: 12px; gap: 18px; }
   .slide { grid-template-columns: 84px minmax(0, 1fr) 62px; gap: 10px; }

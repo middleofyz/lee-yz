@@ -52,6 +52,19 @@ export default {
       return post ? json(strip(post)) : json({ error: "not_found" }, 404);
     }
 
+    // 비슷한 글 6개: 같은 태그 > 같은 종류 > 겹치는 단어 순. 비공개 글에서는 비공개 글도 후보(공개 전 확인용)
+    if (path.startsWith("/api/related/")) {
+      const slug = decode(path.slice("/api/related/".length)), all = await published(env, url.origin);
+      const me = all.find((p) => p.slug === slug);
+      if (!me) return json({ posts: [] }, 404);
+      const words = (p) => new Set(norm([p.title, p.excerpt, p.text].join(" ")).match(/[가-힣a-z]{2,}/g) || []);
+      const mine = words(me);
+      const score = (p) => p.tags.filter((t) => me.tags.includes(t)).length * 100 + (p.kind === me.kind ? 50 : 0) + Math.min(49, [...words(p)].filter((w) => mine.has(w)).length);
+      const posts = all.filter((p) => p !== me && (me.unlisted || !p.unlisted)).map((p) => [score(p), p])
+        .sort((a, b) => b[0] - a[0] || Date.parse(b[1].publishAt) - Date.parse(a[1].publishAt)).slice(0, 6).map(([, p]) => strip(p));
+      return json({ posts });
+    }
+
     // 데이터 파일: 목록 원본은 비공개, 본문은 발행된 글만
     if (path.startsWith("/_data/") && path !== "/_data/site.json") {
       const m = path.match(/^\/_data\/posts\/([^/]+)\.(?:md|json)$/);

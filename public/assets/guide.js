@@ -1,4 +1,4 @@
-// 정보성 글 템플릿: 시작 전 퀴즈 → 씰짱백과(PDF·슬라이드) → 실전 익히기 → 마무리 퀴즈
+// 정보성 글 템플릿: 시작 전 퀴즈 → 씰짱백과(PDF·슬라이드) → 실전 익히기 → 마무리 퀴즈 → 추천 콘텐츠
 // 한 화면으로 이어져 스크롤로 넘어간다. 데이터는 _data/posts/<slug>.json. 없는 단계는 탭에서도 빠진다
 import { lab, view } from "./labs.js";
 
@@ -35,7 +35,7 @@ function cheer(root) {
   root.closest(".panel").append(el); setTimeout(() => el.remove(), 1000);
 }
 
-function quiz(list, { result, src, openPage }) {
+function quiz(list, { result, onResult, src, openPage }) {
   const root = h("div", { className: "quiz" });
   let right = 0, timer, cards = [];
   const make = (at) => {
@@ -76,8 +76,8 @@ function quiz(list, { result, src, openPage }) {
   };
   const score = () => {
     const t = h("h3", { textContent: `${list.length}문제 중 ${right}개를 한 번에 맞혔어요`, tabIndex: -1 });
-    root.replaceChildren(t, button("마무리 퀴즈 다시 풀기", "line", () => { right = 0; cards = []; ask(0); }));
-    t.focus({ preventScroll: true });
+    root.replaceChildren(t, button("마무리 퀴즈 다시 풀기", "line", () => { right = 0; cards = []; onResult?.(false); ask(0); }));
+    t.focus({ preventScroll: true }); onResult?.(true);
   };
   ask(0, false);
   return root;
@@ -192,7 +192,7 @@ function dictionary({ pdf, slides, fans }, title) {
   return h("div", { className: "book" }, root, fans?.length ? h("div", { className: "fans" }, h("h3", { textContent: "이런 분들께 추천해요" }), h("ul", {}, ...fans.map((t) => h("li", { textContent: t })))) : null);
 }
 
-export function renderGuide(root, data, { slug, title, step, onStep }) {
+export function renderGuide(root, data, { slug, title, step, onStep, related = [], onOpen }) {
   const base = `assets/posts/${slug}/`, src = (u) => (/^(https?:)?\//.test(u) ? u : base + u);
   const slides = Array.from({ length: data.slides || 0 }, (_, n) => `${base}slides/${n + 1}.jpg`);
   const openPage = (n) => openSlides(slides, title, n - 1);
@@ -201,30 +201,34 @@ export function renderGuide(root, data, { slug, title, step, onStep }) {
   if (data.start?.length) add("start", "시작 전 퀴즈", quiz(data.start, { src, openPage }));
   if (data.pdf || slides.length) add("dict", "씰짱백과", dictionary({ pdf: data.pdf && base + data.pdf, slides, fans: data.for }, title));
   if (data.try?.length) add("try", "실전 익히기", h("div", { className: "labs" }, ...data.try.map((t) => lab(t))));
-  if (data.end?.length) add("end", "마무리 퀴즈", quiz(data.end, { result: true, src, openPage }));
+  if (data.end?.length) add("end", "마무리 퀴즈", quiz(data.end, { result: true, onResult: (done) => finish(done), src, openPage }));
+  const tabbed = steps.length; // 추천은 탭 없이 마지막 쪽으로 붙는다
+  if (related.length) add("more", "이런 콘텐츠도 추천해요", h("div", {}, h("h3", { textContent: "이런 콘텐츠도 추천해요" }), h("div", { className: "recs" }, ...related.map((p) =>
+    h("a", { href: `/p/${encodeURIComponent(p.slug)}`, onclick: (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onOpen(p.slug); } },
+      h("span", { className: "pic" }, p.cover ? h("img", { src: /^(https?:)?\//.test(p.cover) ? p.cover : `/${p.cover}`, alt: "", loading: "lazy" }) : ""), h("span", { textContent: p.title }))))));
+  // 마무리 퀴즈를 끝내면 결과 바로 아래로 추천을 끌어올린다
+  const finish = (done) => { const n = steps.findIndex((s) => s.id === "end"); if (related.length) steps[n].el.classList.toggle("done", done); go(n); spy(); };
 
   const scroller = root.closest(".panel-body");
   const tabs = h("nav", { className: "steps", ariaLabel: "단계" });
-  const prev = button("← 이전 단계", "", () => go(at - 1)), next = button("다음 단계 →", "", () => go(at + 1));
-  const bar = h("div", { className: "step-nav" }, prev, next);
   let at = -1, lock = 0, fitted = true;
-  // 탭과 아래 버튼 사이, 단계 한 쪽이 보이는 영역
-  const area = () => { const r = scroller.getBoundingClientRect(); return { top: r.top + tabs.offsetHeight, bottom: r.bottom - bar.offsetHeight }; };
+  // 탭 아래, 단계 한 쪽이 보이는 영역
+  const area = () => { const r = scroller.getBoundingClientRect(); return { top: r.top + tabs.offsetHeight, bottom: r.bottom }; };
   const move = (top, smooth) => { lock = performance.now() + (smooth ? 750 : 0); scroller.scrollTo({ top, behavior: smooth ? "smooth" : "instant" }); };
   const go = (n, smooth = !calm) => move(n ? scroller.scrollTop + steps[n].el.getBoundingClientRect().top - area().top : 0, smooth);
-  steps.forEach((s, n) => { s.tab = button(s.name, "", () => go(n)); tabs.append(s.tab); });
+  steps.slice(0, tabbed).forEach((s, n) => { s.tab = button(s.name, "", () => go(n)); tabs.append(s.tab); });
 
   // 지금 단계 표시(화면 위쪽 40% 선 기준)와, 지나가는 단계는 사라지고 다음 단계는 떠오르는 효과
   const spy = () => {
     const { top, bottom } = area(), size = bottom - top, box = steps.map((s) => s.el.getBoundingClientRect());
-    steps.forEach((s, k) => { s.el.classList.toggle("below", box[k].top > bottom - size * .25); s.el.classList.toggle("above", box[k].bottom < top + size * .25); });
+    steps.forEach((s, k) => { s.el.classList.toggle("below", box[k].top > bottom - size * .25); s.el.classList.toggle("above", box[k].bottom < top + Math.min(size * .25, box[k].height * .4)); });
     const n = Math.max(0, box.findLastIndex((b) => b.top <= top + size * .4));
     fitted = Math.abs(box[n].top - top) < 3; // 창 크기가 바뀌어도 쪽 맞춤을 유지하려고 기억
     if (n === at) return;
     const init = at < 0; at = n;
-    steps.forEach((s, k) => (k === n ? s.tab.setAttribute("aria-current", "step") : s.tab.removeAttribute("aria-current")));
-    prev.disabled = !n; next.disabled = n === steps.length - 1;
-    if (!init) onStep(n ? steps[n].id : "");
+    const tab = Math.min(n, tabbed - 1);
+    steps.slice(0, tabbed).forEach((s, k) => (k === tab ? s.tab.setAttribute("aria-current", "step") : s.tab.removeAttribute("aria-current")));
+    if (!init) onStep(tab ? steps[tab].id : "");
   };
 
   // 마우스·트랙패드: 단계 끝에서 한 번 더 굴리면 다음 쪽으로 넘어간다. 터치는 CSS scroll-snap이 맡는다
@@ -243,11 +247,11 @@ export function renderGuide(root, data, { slug, title, step, onStep }) {
     if (dir > 0) go(at + 1); else move(scroller.scrollTop + to.el.getBoundingClientRect().bottom - bottom, !calm);
   };
 
-  root.append(tabs, ...steps.map((s) => s.el), bar);
+  root.append(tabs, ...steps.map((s) => s.el));
   const fit = () => {
     if (!root.isConnected) return;
     const { top, bottom } = area();
-    scroller.style.setProperty("--tabs", tabs.offsetHeight + "px"); scroller.style.setProperty("--bar", bar.offsetHeight + "px");
+    scroller.style.setProperty("--tabs", tabs.offsetHeight + "px");
     root.style.setProperty("--page", bottom - top + "px"); root.style.setProperty("--head", root.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop + "px");
   };
   fit();

@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-24T00:46:42.709Z",
+ "updated": "2026-12-24T01:02:12.284Z",
  "posts": [
   {
    "slug": "guide-sample",
@@ -16,6 +16,102 @@
    "unlisted": true,
    "guide": true,
    "text": ""
+  },
+  {
+   "slug": "guide-sample-6",
+   "kind": "info",
+   "num": "",
+   "title": "씰짱백과 말투편",
+   "publishAt": "2026-12-16T00:00:00+09:00",
+   "tags": [
+    "씰짱백과"
+   ],
+   "cover": "assets/posts/guide-sample-6/cover.jpg",
+   "excerpt": "추천 목록 확인용 예시",
+   "draft": false,
+   "unlisted": true,
+   "guide": false,
+   "text": "추천 목록 확인용 예시 글이에요."
+  },
+  {
+   "slug": "guide-sample-5",
+   "kind": "info",
+   "num": "",
+   "title": "씰짱백과 성과 지표편",
+   "publishAt": "2026-12-15T00:00:00+09:00",
+   "tags": [
+    "씰짱백과"
+   ],
+   "cover": "assets/posts/guide-sample-5/cover.jpg",
+   "excerpt": "추천 목록 확인용 예시",
+   "draft": false,
+   "unlisted": true,
+   "guide": false,
+   "text": "추천 목록 확인용 예시 글이에요."
+  },
+  {
+   "slug": "guide-sample-4",
+   "kind": "info",
+   "num": "",
+   "title": "씰짱백과 카메라 움직임편",
+   "publishAt": "2026-12-14T00:00:00+09:00",
+   "tags": [
+    "씰짱백과"
+   ],
+   "cover": "assets/posts/guide-sample-4/cover.jpg",
+   "excerpt": "추천 목록 확인용 예시",
+   "draft": false,
+   "unlisted": true,
+   "guide": false,
+   "text": "추천 목록 확인용 예시 글이에요."
+  },
+  {
+   "slug": "guide-sample-3",
+   "kind": "info",
+   "num": "",
+   "title": "씰짱백과 조명편",
+   "publishAt": "2026-12-13T00:00:00+09:00",
+   "tags": [
+    "씰짱백과"
+   ],
+   "cover": "assets/posts/guide-sample-3/cover.jpg",
+   "excerpt": "추천 목록 확인용 예시",
+   "draft": false,
+   "unlisted": true,
+   "guide": false,
+   "text": "추천 목록 확인용 예시 글이에요."
+  },
+  {
+   "slug": "guide-sample-2",
+   "kind": "info",
+   "num": "",
+   "title": "씰짱백과 반응형편",
+   "publishAt": "2026-12-12T00:00:00+09:00",
+   "tags": [
+    "씰짱백과"
+   ],
+   "cover": "assets/posts/guide-sample-2/cover.jpg",
+   "excerpt": "추천 목록 확인용 예시",
+   "draft": false,
+   "unlisted": true,
+   "guide": false,
+   "text": "추천 목록 확인용 예시 글이에요."
+  },
+  {
+   "slug": "guide-sample-1",
+   "kind": "info",
+   "num": "",
+   "title": "씰짱백과 여백편",
+   "publishAt": "2026-12-11T00:00:00+09:00",
+   "tags": [
+    "씰짱백과"
+   ],
+   "cover": "assets/posts/guide-sample-1/cover.jpg",
+   "excerpt": "추천 목록 확인용 예시",
+   "draft": false,
+   "unlisted": true,
+   "guide": false,
+   "text": "추천 목록 확인용 예시 글이에요."
   }
  ]
 }

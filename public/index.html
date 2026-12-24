@@ -184,11 +184,12 @@ async function openPost(slug, push = true, at = "") {
       if (!r.ok) throw 0;
       const g = meta.guide ? await fetch(`_data/posts/${encodeURIComponent(slug)}.json`) : null;
       if (g && !g.ok) throw 0;
-      cache[slug] = { meta, guide: g && await g.json(), md: (await r.text()).replace(/^---[\s\S]*?\n---\s*\n/, "") };
+      const rel = g ? await fetch(`api/related/${encodeURIComponent(slug)}`).then((x) => x.json()).catch(() => null) : null;
+      cache[slug] = { meta, related: rel?.posts || [], guide: g && await g.json(), md: (await r.text()).replace(/^---[\s\S]*?\n---\s*\n/, "") };
     }
     if (current !== slug) return;
     await waitMarked();
-    const { meta, md, guide } = cache[slug];
+    const { meta, md, guide, related } = cache[slug];
     document.title = `${meta.title} — LEE-YZ`;
     $("#crumb").textContent = meta.num || "";
     $("#crumbTags").innerHTML = (meta.tags || []).map((t) => `<button type="button" class="tag" data-tag="${esc(t)}">${esc(t)}</button>`).join("");
@@ -209,23 +210,23 @@ async function openPost(slug, push = true, at = "") {
     enhance(box);
     body.innerHTML = `<div class="post-head"><h1>${esc(meta.title)}</h1>${guide ? "" : `<span class="meta">${fmt(meta.publishAt)}</span>`}</div>`;
     if (box.childNodes.length) body.append(box);
-    const nav = document.createElement("nav"); nav.className = "nav";
     if (guide) {
       const { renderGuide } = await import("/assets/guide.js");
       if (current !== slug) return;
       const root = document.createElement("div"); root.className = "guide";
       body.append(root);
-      leaveGuide = renderGuide(root, guide, { slug, title: meta.title, step, onStep: (s) => { step = s; syncUrl(); } });
+      leaveGuide = renderGuide(root, guide, { slug, title: meta.title, step, related, onOpen: (to) => openPost(to), onStep: (s) => { step = s; syncUrl(); } });
     }
     box.querySelectorAll(".prompt").forEach((w) => { w.classList.add("short"); if (w.querySelector("pre").offsetHeight > 84) w.classList.remove("short"); });
 
-    // 이전 · 다음 글 (같은 쪽 안에서)
-    try {
+    // 이전 · 다음 글 (같은 쪽 안에서). 정보성 글 템플릿은 추천 콘텐츠가 대신한다
+    if (!guide) try {
       const { posts } = await (await fetch(`api/posts?kind=${meta.kind}`)).json();
       const i = posts.findIndex((p) => p.slug === slug);
       if (i > -1 && current === slug) {
         const older = posts[i + 1], newer = posts[i - 1];
         const btn = (p, label, cls) => p ? `<button type="button" class="${cls}" data-open="${esc(p.slug)}"><span>${label}</span>${esc(p.title)}</button>` : "";
+        const nav = document.createElement("nav"); nav.className = "nav";
         nav.innerHTML = btn(older, "이전 글", "prev") + btn(newer, "다음 글", "next");
         if (nav.innerHTML) body.append(nav);
       }
