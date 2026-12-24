@@ -14,6 +14,8 @@
 2. 이미지는 `public/assets/posts/<slug>/`. 글 안에서는 `assets/posts/<slug>/파일`
 3. `node tools/build_index.mjs` → 커밋·푸시
 
+휴대폰(640px 이하)에서는 두 종류를 섞어 정렬 순서대로 한 줄로 보이고, 위에 고정된 전체·Work·Info로 고른다.
+
 | kind | 자리 | 내용 | 썸네일(cover) |
 |---|---|---|---|
 | `work` | 왼쪽 절반 | 실제 작업 포트폴리오 | 4:5 세로 (1080x1350) |
@@ -50,7 +52,7 @@ lee-yz.com의 화면·모션·그림은 `public/assets/style.css` 맨 위의 팔
 | 색 | 기본 | `-soft` 연한 바탕 | `-text` 밝은 바탕 위 글자 | `-light` 검정 바탕 위 글자 | 채움 위 글자 |
 |---|---|---|---|---|---|
 | `--yellow` | `#E6FF2A` | `#F8FFC4` | `#5E6B00` | `#F0FF85` | 검정 |
-| `--red` | `#FF6479` | `#FFE9EC` | `#D6173A` | `#FF9DAB` | 검정 |
+| `--red` | `#FF4A40` | `#FFE9EC` | `#D6173A` | `#FF9DAB` | 검정 |
 | `--blue` | `#4CCBFF` | `#E2F6FF` | `#0074AD` | `#A8E5FF` | 검정 |
 | `--green` | `#00D66B` | `#DDFBEA` | `#007D3E` | `#8FF0BD` | 검정 |
 | `--orange` | `#FF7A1A` | `#FFEEDF` | `#C24400` | `#FFC79E` | 검정 |

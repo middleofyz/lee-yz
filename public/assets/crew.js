@@ -2,13 +2,13 @@
 // 위치 단위 u = 제목 영역 너비 / 1440. 화면 크기가 바뀌어도 비율이 유지된다
 (() => {
   const START = 3000;                       // 등장까지 기다리는 시간(ms)
-  // 필름 인덱스 3장, 아래부터. stick = 투명한 쪽이 Z에 겹치는 폭(u), tip = Info 선에서 색이 시작하는 자리(u), end = 끝(u), tilt = 기울기(도)
+  // 필름 인덱스 3장, 아래부터. gap = Z와의 간격(u), tip = Info 선에서 색이 시작하는 자리(u), end = 끝(u), small = 좁은 화면의 끝(화면 너비 비율), tilt = 기울기(도)
   const TABS = [
-    { color: "yellow", text: "이유진", stick: 16, tip: 26, end: 1128, tilt: -.45 },
-    { color: "blue", text: "BX 디자이너", stick: 10, tip: 4, end: 1172, tilt: .5 },
-    { color: "red", text: "브랜드에 인덱스를 꽂는", stick: 20, tip: 16, end: 1262, tilt: -.6 },
+    { color: "yellow", text: "이유진", gap: 17, tip: 26, end: 1128, small: .67, tilt: -.45 },
+    { color: "blue", text: "BX 디자이너", gap: 21, tip: 10, end: 1172, small: .775, tilt: .5 },
+    { color: "red", text: "브랜드에 인덱스를 꽂는", gap: 14, tip: 18, end: 1262, small: .885, tilt: -.6 },
   ];
-  const CW = 360, CH = 400, STAND = 372, EDGE = 8, FOOT = 6, SHEET = "assets/crew/crew.webp?v=5";
+  const CW = 360, CH = 400, STAND = 372, EDGE = 8, FOOT = 6, SHEET = "assets/crew/crew.webp?v=6";
   const ROW = { R: 0, B: 1, Y: 2, W: 3 };
   const COLS = 14, F = { stand: 0, step: 1, pass: 2, push: 3, push2: 4, up: 5, hit: 6, point: 3, wave: 5, kick: 7, arms: 8, fixA: 9, fixB: 10, rest: 11, rollA: 12, rollB: 13 };
   const SIZE = .8;                          // 미니어처 크기
@@ -54,12 +54,14 @@
     const info = document.querySelector(".lane.info").getBoundingClientRect().left - box.left;
     const y = h1.offsetTop + base.offsetTop + base.offsetHeight;
     // 인덱스 3장 묶음의 세로 가운데 = 글자의 세로 가운데
-    const mid = y - ink.h * em / 2, pitch = Math.min(105 * s, (Math.min(mid, H - mid) - 12 * s) / 1.5), h = pitch * .84, yt = mid + pitch * 1.5 - (pitch - h) / 2;
+    // 좁은 화면(640px 이하)에서는 밀리면서 제목이 작아지고, 남는 자리를 인덱스가 써서 글자가 읽히게 한다
+    const slim = W <= 640, q = slim ? .62 : 1, font = W * .047;
+    const mid = y - ink.h * em * q / 2, pitch = Math.min(slim ? font / .5 / .84 : 105 * s, (Math.min(mid, H - mid) - 12 * s) / 1.5), h = pitch * .84, yt = mid + pitch * 1.5 - (pitch - h) / 2;
     const l = h1.offsetLeft + letters[0].offsetLeft + ink.l * em, z = h1.offsetLeft + letters.at(-1).offsetLeft + ink.r * em;
-    const zr = z + pad - l, from = TABS.map((t) => zr - t.stick * s), tips = TABS.map((t) => info + t.tip * s), ends = TABS.map((t) => t.end * s);
-    M = { W, H, s, y, yt, pitch, h, from, ends, l, z, go: pad - l, k: Math.max(97 * Math.min(s, H / 325), 44) * SIZE / STAND };
+    const zr = pad + (z - l) * q, from = TABS.map((t) => zr + (slim ? 5 + t.tip * .1 : t.gap * s)), tips = TABS.map((t, i) => slim ? from[i] + 20 + t.tip * .1 : info + t.tip * s), ends = TABS.map((t) => slim ? t.small * W : t.end * s);
+    M = { W, H, s, y, yt, pitch, h, from, ends, l, z, q, go: pad - l, at: letters.map((c) => h1.offsetLeft + c.offsetLeft - l), k: Math.max(97 * Math.min(s, H / 325), 44) * SIZE / STAND };
     letters.forEach((c) => { c.style.transformOrigin = `0 ${y - h1.offsetTop - c.offsetTop}px`; });
-    tabs.forEach((t, i) => { t.el.style.cssText = `width:${ends[i] - from[i]}px;height:${h}px;top:${yt - pitch * i - h}px;font-size:${h * .46}px;line-height:${h}px`; t.film.style.width = `${tips[i] - from[i]}px`; t.tip.style.cssText = `border-radius:0 ${h * .16}px ${h * .16}px 0;padding-left:${h * .3}px`; });
+    tabs.forEach((t, i) => { t.el.style.cssText = `width:${ends[i] - from[i]}px;height:${h}px;top:${yt - pitch * i - h}px;font-size:${slim ? font : h * .46}px;line-height:${h}px`; t.film.style.width = `${tips[i] - from[i]}px`; t.tip.style.cssText = `border-radius:0 ${h * .16}px ${h * .16}px 0;padding-left:${h * .3}px`; });
     if (rig) {
       const g = 6 * s, R = W + 60 * s, d1 = yt - pitch, d2 = yt - pitch * 2, a = ends[1] + g, b = ends[2] + g, w = Math.max(1.4, 3 * s);
       const col = (x0, x1, t, u) => `M${x0} ${u}V${t}M${x1} ${u}V${t}`, x = (x0, x1, t, u) => `M${x0} ${u}L${x1} ${t}M${x0} ${t}L${x1} ${u}`;
@@ -171,9 +173,10 @@
     wake();
   }
   function wake() { if (!raf && (seen || held) && jobs.size) raf = requestAnimationFrame(tick); }
+  const shrink = () => 1 + (M.q - 1) * p;
   function titleX(i) { return p * M.go - v * 14 * M.s * i / 5; }
   function paint() {
-    letters.forEach((c, i) => { c.style.transform = `translate(${titleX(i)}px,${-hop * 5 * M.s * (1 + i % 2)}px) rotate(${-v * (1 + i * 1.2)}deg)`; });
+    letters.forEach((c, i) => { c.style.transform = `translate(${titleX(i) + M.at[i] * (shrink() - 1)}px,${-hop * 5 * M.s * (1 + i % 2)}px) rotate(${-v * (1 + i * 1.2)}deg) scale(${shrink()})`; });
     tabs.forEach((t, i) => { t.el.style.transform = `translateX(${M.from[i] + (t.x - t.hit) * M.s}px) rotate(${t.ang}deg)`; });
     if (rig) rig.style.transform = `translateX(${rigX * M.s}px)`;
     actors.forEach(draw);
@@ -192,7 +195,7 @@
   // 기울어진 인덱스 위에 선 캐릭터의 발 높이
   const lift = (a) => a.on === undefined ? 0 : Math.tan(tabs[a.on].ang * Math.PI / 180) * (a.x * M.s - M.from[a.on]) * a.onK;
 
-  const zEnd = () => (M.z + titleX(5)) / M.s, end = (i) => M.ends[i] / M.s;
+  const zEnd = () => (M.l + (M.z - M.l) * shrink() + titleX(5)) / M.s, end = (i) => M.ends[i] / M.s;
 
   async function pushTitle([a, b, c], boss) {
     const team = [a, b, c], at = (i) => zEnd() + off(a, 215) * i;
@@ -287,20 +290,23 @@
     await run(.55);
     const two = insert(1, Y).then(() => run(.35)).then(() => hammer(Y, 2, (q) => tap(1, q))).then(() => { Y.x += off(Y, 198); Y.f = "stand"; });
     await run(.55); await insert(2, B); await step(B); await two; await one;
-    // 한 칸 아래 인덱스 위에 올라서서 칠하고 발판으로 돌아간다
-    const up = async (a, i) => {
-      const shelf = i - 1 + M.h / M.pitch, home = a.x;
-      a.on = i - 1; run(.42, (q) => { a.onK = q; }, a);
-      await jump(a, end(i - 1) - off(a, 110), shelf); await paintWord(a, i);
-      await walk(a, end(i - 1) - off(a, 110), 420); run(.42, (q) => { a.onK = 1 - q; }, a); await jump(a, home, i); a.on = undefined;
+    // 한 칸 아래 인덱스 위에 올라서서 칠한다
+    // 발판이 빠지면 칠하기 시작하고, 다 칠하면 끝까지 걸어가 바닥으로 뛰어내린다
+    const climb = (a, i) => { a.on = i - 1; run(.42, (q) => { a.onK = q; }, a); return jump(a, end(i - 1) - off(a, 110), i - 1 + M.h / M.pitch); };
+    const down = async (a, i) => {
+      await walk(a, end(i - 1) - off(a, 70), 420);
+      run(.42, (q) => { a.onK = 1 - q; }, a); await jump(a, end(i - 1) + off(a, 170), 0); a.on = undefined;
     };
-    await Promise.all([up(B, 2), run(.35).then(() => up(Y, 1)), run(.7).then(() => paintWord(R, 0)).then(() => walk(R, 1250, 300))]);
-    tabs.forEach((t) => { t.free = true; });       // 다 칠하고 나면 살랑거리기 시작
-    const b = B.x, y = Y.x;
-    await Promise.all([run(1.5, (q) => { const d = 400 * q * q; rigX = d; B.x = b + d; Y.x = y + d; }), run(.2).then(() => walk(R, 1540, 330))]);
-    for (const a of [B, R]) { a.el.remove(); actors.splice(actors.indexOf(a), 1); }
+    await Promise.all([climb(B, 2), climb(Y, 1)]);
+    await run(1, (q) => { rigX = 400 * q * q; });
     rig.remove(); rig = null;
-    Y.lv = 0; Y.x = 1520; await walk(Y, 1262, 200);
+    await Promise.all([
+      paintWord(B, 2).then(() => down(B, 2)).then(() => walk(B, 1540, 330)),
+      run(.35).then(() => paintWord(Y, 1)).then(() => down(Y, 1)).then(() => walk(Y, 1262, 200)),
+      run(.7).then(() => paintWord(R, 0)).then(() => walk(R, 1540, 330)),
+    ]);
+    tabs.forEach((t) => { t.free = true; });       // 다 칠하고 나면 살랑거리기 시작
+    for (const a of [B, R]) { a.el.remove(); actors.splice(actors.indexOf(a), 1); }
     showing = false;
     cheer(Y).then(() => idleY(Y));
     await walk(W, 1376); await pose(W, "wave", 1.2);
@@ -392,7 +398,7 @@
     wake();
   }
   new IntersectionObserver(([e]) => {
-    seen = e.isIntersecting; floor?.classList.toggle("off", !seen); last = performance.now(); wake();
-  }).observe(hero);
+    seen = e.intersectionRatio > .1; floor?.classList.toggle("off", !seen); last = performance.now(); wake();
+  }, { threshold: [0, .1, .2] }).observe(hero);
   init().catch(() => {});
 })();

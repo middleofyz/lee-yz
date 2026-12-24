@@ -27,11 +27,12 @@
       <div class="sort" id="sort" role="group" aria-label="정렬"><button type="button" data-sort="">최신순</button><button type="button" data-sort="old">오래된순</button></div>
       <div class="view" id="view" role="group" aria-label="보기 방식"><button type="button" data-view="image" aria-label="이미지뷰" title="이미지뷰"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg></button><button type="button" data-view="list" aria-label="리스트뷰" title="리스트뷰"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 2h3v3H1zM6 3h9v1.4H6zM1 6.5h3v3H1zM6 7.4h9v1.4H6zM1 11h3v3H1zM6 11.8h9v1.4H6z"/></svg></button></div>
       <div class="tagbar" id="tagbar" role="group" aria-label="태그"></div>
-      <label class="q2box"><input id="q2" class="q2" type="search" placeholder="검색" autocomplete="off" aria-label="목록 검색"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5.2"/><path d="M11 11l3.6 3.6" stroke-linecap="round"/></svg></label>
+      <div class="q2box" role="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5.2"/><path d="M11 11l3.6 3.6" stroke-linecap="round"/></svg><input id="q2" class="q2" type="search" placeholder="검색" autocomplete="off" aria-label="목록 검색"><button type="button" class="q2x" id="q2x" aria-label="검색어 지우기"><svg viewBox="0 0 8 8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M1 1l6 6M7 1L1 7"/></svg></button></div>
     </div>
     <div class="lanes" id="lanes">
       <section class="lane work"><h3>Work</h3><div class="grid" id="g-work"></div></section>
       <section class="lane info"><h3>Info</h3><div class="grid" id="g-info"></div></section>
+      <section class="lane all" aria-label="전체 글"><div class="grid" id="g-all"></div></section>
     </div>
   </section>
 </div>
@@ -45,8 +46,9 @@
 const $ = (s) => document.querySelector(s);
 const BASE = new URL(document.baseURI).pathname; // "/"
 const KINDS = ["work", "info"]; // 왼쪽 작업 · 오른쪽 정보
+const phone = matchMedia("(max-width: 640px)"); // 휴대폰: 두 종류를 섞어 한 줄로 보여 주고 필터로 고른다
 const lanes = $("#lanes"), q2 = $("#q2"), panel = $("#panel"), body = $("#panelBody");
-let loaded = false, q = "", tag = "", sort = "", tags = [], seq = 0, current = null, step = "", cache = {}, leaveGuide = null;
+let loaded = false, q = "", tag = "", kind = "", sort = "", tags = [], seq = 0, current = null, step = "", cache = {}, leaveGuide = null;
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const hl = (s) => {
@@ -69,7 +71,7 @@ const siteReady = fetch("_data/site.json").then((r) => r.json()).then((s) => {
 /* ── 목록 ── */
 function card(p) {
   const el = document.createElement("article");
-  el.className = "card"; el.dataset.slug = p.slug; el.tabIndex = 0;
+  el.className = `card k-${p.kind}`; el.dataset.slug = p.slug; el.tabIndex = 0;
   el.innerHTML = `
     <div class="thumb">${p.cover ? `<img src="${esc(p.cover)}" alt="" loading="lazy">` : ""}</div>
     ${p.tags?.length ? `<span class="tags">${tagsHtml(p.tags)}</span>` : ""}
@@ -94,16 +96,28 @@ async function load() {
   catch { data = { posts: [], tags }; msg = "글을 불러오지 못했어요."; }
   if (my !== seq) return;
   tags = data.tags; renderFilters();
-  for (const k of KINDS) {
-    const list = data.posts.filter((p) => p.kind === k);
-    $("#g-" + k).replaceChildren(...list.map(card));
-    if (!list.length) $("#g-" + k).innerHTML = `<p class="empty">${msg}</p>`;
-  }
+  shown = { posts: data.posts, msg }; renderList();
 }
+
+let shown = null;
+function renderList() {
+  if (!shown) return;
+  const put = (id, list) => {
+    $(id).replaceChildren(...list.map(card));
+    if (!list.length) $(id).innerHTML = `<p class="empty">${shown.msg}</p>`;
+  };
+  for (const id of ["#g-all", "#g-work", "#g-info"]) $(id).replaceChildren();
+  if (phone.matches) put("#g-all", shown.posts.filter((p) => !kind || p.kind === kind));
+  else for (const k of KINDS) put("#g-" + k, shown.posts.filter((p) => p.kind === k));
+}
+phone.addEventListener("change", () => { renderFilters(); renderList(); });
 
 function renderFilters() {
   const bar = $("#tagbar"), x = bar.scrollLeft;
-  bar.innerHTML = ["", ...new Set([...tags, ...(tag ? [tag] : [])])].map((t) => `<button type="button" class="tag${t === tag ? " on" : ""}" aria-pressed="${t === tag}" data-tag="${esc(t)}">${esc(t || "전체")}</button>`).join("");
+  const chip = (attr, on, text, cls = "") => `<button type="button" class="tag${cls}${on ? " on" : ""}" aria-pressed="${on}" ${attr}>${esc(text)}</button>`;
+  bar.innerHTML = chip(`data-tag=""`, !tag && !(kind && phone.matches), "전체")
+    + [["work", "Work"], ["info", "Info"]].map(([k, t]) => chip(`data-kind="${k}"`, k === kind, t, " kind")).join("")
+    + [...new Set([...tags, ...(tag ? [tag] : [])])].map((t) => chip(`data-tag="${esc(t)}"`, t === tag, t)).join("");
   bar.scrollLeft = x;
   document.querySelectorAll("#sort button").forEach((b) => { const on = b.dataset.sort === sort; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   if (q2 !== document.activeElement) q2.value = q;
@@ -114,13 +128,15 @@ function reset(scroll = false) {
   if (scroll) $("#feed").scrollIntoView({ behavior: "smooth" });
 }
 
-function setTag(t) { tag = t; reset(true); }
+function setTag(t) { tag = t; if (!t) kind = ""; reset(true); }
+function setKind(k) { kind = k === kind ? "" : k; syncUrl(); renderFilters(); renderList(); $("#feed").scrollIntoView({ behavior: "smooth" }); }
 
 /* ── 주소 ── */
 function syncUrl(push) {
   const path = current === "__contact" ? BASE + "contact" : current ? `${BASE}p/${encodeURIComponent(current)}` : BASE;
   const sp = new URLSearchParams();
   if (q) sp.set("q", q);
+  if (kind) sp.set("kind", kind);
   if (tag) sp.set("tag", tag);
   if (sort) sp.set("sort", sort);
   if (step) sp.set("step", step);
@@ -257,6 +273,8 @@ async function openContact(push = true) {
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-tag]");
   if (t) { e.stopPropagation(); setTag(t.dataset.tag); return; }
+  const kd = e.target.closest("[data-kind]");
+  if (kd) { setKind(kd.dataset.kind); return; }
   const vw = e.target.closest("[data-view]");
   if (vw) { setView(vw.dataset.view); try { localStorage.setItem("view", vw.dataset.view); } catch {} return; }
   const so = e.target.closest("[data-sort]");
@@ -283,6 +301,7 @@ for (const el of [q2]) {
   const run = () => { clearTimeout(timer); const v = el.value.trim(); if (v !== q) { q = v; reset(true); } };
   el.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 250); });
   el.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) run(); });
+  el.parentElement.addEventListener("click", (e) => { if (e.target.closest("#q2x")) { el.value = ""; run(); } el.focus(); });
 }
 
 // 이미지뷰 · 리스트뷰 (기본은 이미지뷰, 직접 고른 보기는 이 브라우저에 기억)
@@ -296,9 +315,9 @@ function setView(v) {
 function route(push) {
   const rest = location.pathname.slice(BASE.length);
   const sp = new URLSearchParams(location.search);
-  const nq = sp.get("q") || "", nt = sp.get("tag") || "", ns = sp.get("sort") === "old" ? "old" : "";
-  if (nq !== q || nt !== tag || ns !== sort || !loaded) {
-    q = nq; tag = nt; sort = ns; q2.value = q;
+  const nq = sp.get("q") || "", nt = sp.get("tag") || "", nk = KINDS.includes(sp.get("kind")) ? sp.get("kind") : "", ns = sp.get("sort") === "old" ? "old" : "";
+  if (nq !== q || nt !== tag || nk !== kind || ns !== sort || !loaded) {
+    q = nq; tag = nt; kind = nk; sort = ns; q2.value = q;
     load();
   }
   if (rest.startsWith("p/")) openPost(decodeURIComponent(rest.slice(2)), push, sp.get("step") || "");
@@ -306,7 +325,7 @@ function route(push) {
   else if (current) closePanel(push);
 }
 route(false);
-if (q || tag) $("#feed").scrollIntoView();
+if (q || tag || kind) $("#feed").scrollIntoView();
 </script>
 <!-- Cloudflare Web Analytics: 방문 수·유입 경로(리퍼러)·국가·기기 확인용 -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "5577c364ac004aae9028390e2cf31483", "spa": true}'></script>
