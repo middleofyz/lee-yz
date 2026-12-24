@@ -38,9 +38,20 @@ body.split .bar { width: calc(100% - var(--panel)); }
 .bar .right { margin-left: auto; display: flex; gap: 18px; align-items: center; }
 .bar .on { text-decoration: underline; text-underline-offset: 3px; }
 
-/* ── 사이트 제목 영역 (디자인 보류: 글자만) ── */
-.hero { margin-top: 44px; height: clamp(170px, 24cqw, 380px); display: grid; place-items: center; }
+/* ── 사이트 제목 영역 (움직임은 crew.js) ── */
+.hero { --ix-red: #ff3350; --ix-blue: #1f66ff; --ix-yellow: #e6ff2a; position: relative; margin-top: 44px; height: clamp(170px, 24cqw, 380px); display: grid; place-items: center; }
 .wordmark { font-size: 14cqw; font-weight: 500; letter-spacing: -.05em; line-height: .85; white-space: nowrap; }
+.wordmark { position: relative; }
+.wordmark .ch { display: inline-block; }
+.wordmark .base { display: inline-block; width: 0; height: 0; }
+.crew-stage { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ix, .rig, .mini { position: absolute; left: 0; top: 0; }
+.ix-red { background: var(--ix-red); } .ix-blue { background: var(--ix-blue); } .ix-yellow { background: var(--ix-yellow); }
+.mini { background: url(crew/crew.webp) 0 0 / 700% 400% no-repeat; }
+.crew-floor { position: fixed; left: 0; bottom: 0; z-index: 9; width: 100%; height: clamp(82px, 9.9vw, 142px); overflow: hidden; pointer-events: none; transition: transform .35s var(--ease), width .45s var(--ease); }
+.crew-floor .mini { top: auto; bottom: 0; }
+.crew-floor.off { transform: translateY(100%); }
+body.split .crew-floor { width: calc(100% - var(--panel)); }
 body.nobar .bar { display: none; }
 body.nobar .hero { margin-top: 0; }
 body.nobar .feed-head { padding-top: 14px; }
