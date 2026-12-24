@@ -40,7 +40,7 @@ body.words { overflow-x: clip; background: var(--bg); }
 /* 종합 종이: 썸네일 왼쪽의 색 띠가 분류를 나타낸다 */
 .total .row .eps { gap: 14px; } .total .row .eps a { box-shadow: -6px 0 0 var(--h); }
 .sheet.open .row { content-visibility: auto; contain-intrinsic-size: auto 45px; }
-.row.on { box-shadow: inset 0 0 0 100vmax var(--rule); }
+.row.on { background: var(--rule); }
 .sheet mark { background: var(--ink); color: #fff; }
 .sheet.dark mark { background: #fff; color: var(--ink); }
 

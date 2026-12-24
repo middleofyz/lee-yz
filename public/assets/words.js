@@ -9,7 +9,8 @@
   ];
   const ALL = "종합", HUE = new Map(CATS.map(([c, h]) => [c, h])); // 맨 위 검정 종이: 모든 분류의 단어. 검색 결과도 여기에 나온다
   const TILT = [.45, -.55, .5, -.35, .6, -.6, .35, -.5, .55, -.4, .5, -.45]; // 도
-  const PEEK = 8; // 접힌 종이에 미리 그려 두는 줄 수
+  const PEEK = 5; // 접힌 종이에 미리 그려 두는 줄 수
+  const STEP = 40; // 펼친 종이는 이만큼씩, 아래로 내려가면 이어서 그린다(수천 줄을 한꺼번에 그리면 느림)
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = (s) => String(s || "").toLowerCase().normalize("NFC").replace(/\s+/g, "");
   const CHO = "ㄱㄱㄴㄷㄷㄹㅁㅂㅂㅅㅅㅇㅈㅈㅊㅋㅌㅍㅎ";
@@ -47,16 +48,26 @@
       <span class="ini">${prev?.ini === r.ini ? "" : r.ini}</span>
       <span class="w" tabindex="0">${hl(r.w)}${r.en ? `<small>${hl(r.en)}</small>` : ""}</span>
       <span class="m">${hl(r.of[0].mean.map((m) => /[.?!]"?$/.test(m) ? m : m + ".").join(" "))}</span>
-      <span class="eps">${r.of.map(({ e }) => { const p = EPS[e]; return `<a href="${esc(p.href)}" data-e="${e}" style="--h:var(--${HUE.get(p.cat) || HUE.get("기타")})" aria-label="${esc(p.name)}"${/^https?:/.test(p.href) ? ` target="_blank" rel="noopener"` : ""}><img src="${esc(p.cover)}" alt="" width="64" height="36" loading="lazy"></a>`; }).join("")}</span>`);
+      <span class="eps">${r.of.map(({ e }) => { const p = EPS[e]; return `<a href="${esc(p.href)}" data-e="${e}" style="--h:var(--${HUE.get(p.cat) || HUE.get("기타")})" aria-label="${esc(p.name)}"${/^https?:/.test(p.href) ? ` target="_blank" rel="noopener"` : ""}><img src="${esc(p.thumb || p.cover)}" alt="" decoding="async" width="64" height="36" loading="lazy"></a>`; }).join("")}</span>`);
     d.data = r;
     window.onWordsRow?.(d, r, EPS); // 미리보기에서만: 검토할 단어 고르기 칸
     return d;
   }
 
   function fill(s, full) {
-    const L = q ? s.L.filter((r) => r.hay.includes(norm(q))) : s.L, n = full ? L.length : PEEK;
-    s.rows.replaceChildren(...L.slice(0, n).map((r, i) => row(r, L[i - 1])));
-    s.hit = L.length;
+    const key = full + "|" + (full ? q : ""); if (s.key === key) return; s.key = key; // 달라진 종이만 다시 그린다
+    const L = full && q ? s.L.filter((r) => r.hay.includes(norm(q))) : s.L;
+    s.hit = L.length; s.show = L;
+    s.rows.replaceChildren(...L.slice(0, full ? STEP : PEEK).map((r, i) => row(r, L[i - 1])));
+    if (full) more(s);
+  }
+
+  const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); more(sheets.find((s) => s.rows === e.target.parentElement), true); } }, { rootMargin: "1500px 0px" });
+  function more(s, add) {
+    if (!s) return;
+    const n = s.rows.childElementCount, L = s.show;
+    if (add) s.rows.append(...L.slice(n, n + STEP).map((r, i) => row(r, L[n + i - 1])));
+    if (s.rows.childElementCount < L.length) io.observe(s.rows.lastElementChild);
   }
 
   function draw() {
