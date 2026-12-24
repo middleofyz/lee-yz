@@ -1,4 +1,4 @@
-// 정보성 글 템플릿: 시작 전 퀴즈 → 단어 사전(PDF·슬라이드) → 실전 익히기 → 마무리 퀴즈
+// 정보성 글 템플릿: 시작 전 퀴즈 → 씰짱백과(PDF·슬라이드) → 실전 익히기 → 마무리 퀴즈
 // 한 화면으로 이어져 스크롤로 넘어간다. 데이터는 _data/posts/<slug>.json. 없는 단계는 탭에서도 빠진다
 import { lab, view } from "./labs.js";
 
@@ -29,18 +29,25 @@ function visual({ img, demo, before, after }, src) {
   };
 }
 
+// 정답을 맞히면 화면 가운데에 체크 표시가 1초 동안 그려졌다가 사라진다
+function cheer(root) {
+  const el = h("div", { className: "cheer", innerHTML: '<div><svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="42"/><path d="M29 50l13 13 26-28"/></svg><b>정답</b></div>' });
+  root.closest(".panel").append(el); setTimeout(() => el.remove(), 1000);
+}
+
 function quiz(list, { result, src, openPage }) {
   const root = h("div", { className: "quiz" });
-  let i = 0, right = 0;
-  const ask = (focus) => {
-    const q = list[i], options = q.options.map((o) => (typeof o === "string" ? { text: o } : o));
+  let right = 0, timer, cards = [];
+  const make = (at) => {
+    const q = list[at], end = at === list.length - 1, options = q.options.map((o) => (typeof o === "string" ? { text: o } : o));
     const title = h("h3", { innerHTML: rich(q.q), tabIndex: -1 }), pic = visual(q, src);
     const blank = h("span", { className: "blank" }), [head, tail] = (q.prompt || "").split("{}");
     const note = h("div", { className: "why" }); note.setAttribute("aria-live", "polite");
-    let first = true;
+    let first = true, solved = false, more;
     const opts = options.map((o, n) => h("button", { type: "button", className: "opt", onclick: () => pick(n) }, h("span", { innerHTML: rich(o.text) }), h("span", { className: "mark" })));
     const pick = (n) => {
       const ok = n === q.answer, o = options[n];
+      clearTimeout(timer);
       opts.forEach((b, k) => { b.classList.toggle("now", k === n); b.setAttribute("aria-pressed", k === n); });
       opts[n].classList.add(ok ? "right" : "wrong"); opts[n].lastChild.textContent = ok ? "정답" : "오답";
       blank.textContent = o.text; blank.className = `blank ${ok ? "right" : "wrong"}`;
@@ -48,24 +55,31 @@ function quiz(list, { result, src, openPage }) {
       const text = ok ? q.why : o.note;
       note.className = `why ${ok ? "right" : "wrong"}`;
       note.replaceChildren(...(text ? [h("strong", { textContent: ok ? "정답 해설" : "오답 해설" }), h("p", { innerHTML: rich(text) })] : []));
-      if (ok && q.page) note.append(button(`관련 용어는 사전 PDF 파일의 ${q.page}페이지에서 보실 수 있습니다`, "page", () => openPage(q.page)));
-      if (first) {
-        first = false; if (ok) right++;
-        if (i < list.length - 1) root.append(button("다음 문제", "primary", () => { i++; ask(true); }));
-        else if (result) root.append(button("결과 보기", "primary", score));
-      }
-      root.lastChild.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      if (ok && q.page) note.append(h("button", { type: "button", className: "page", onclick: () => { clearTimeout(timer); openPage(q.page); } }, h("span", { textContent: `씰짱백과 PDF 파일의 ${q.page}페이지에서` }), h("span", { textContent: "→" })));
+      if (first && ok) right++;
+      first = false;
+      if (!more && (!end || result)) card.append(more = button(end ? "결과 보기" : "다음 문제", "primary", end ? score : () => ask(at + 1)));
+      // 처음 맞힌 순간에만 표시하고 넘어간다. 해설은 ‹ 로 돌아와서 다시 볼 수 있다
+      if (ok && !solved) { solved = true; cheer(root); if (!end) { timer = setTimeout(() => ask(at + 1), 1000); return; } }
+      card.lastChild.scrollIntoView({ block: "nearest", behavior: "smooth" });
     };
-    root.replaceChildren(...[h("p", { className: "step-of", textContent: `${list.length}문제 중 ${i + 1}번째` }), title, pic?.el,
+    const arrow = (t, name, n) => h("button", { type: "button", textContent: t, ariaLabel: name, disabled: n < 0 || n >= list.length, onclick: () => ask(n) });
+    const card = h("div", {}, ...[h("div", { className: "step-of" }, arrow("‹", "이전 문제", at - 1), h("span", { textContent: `${at + 1}/${list.length}` }), arrow("›", "다음 문제", at + 1)), title, pic?.el,
       q.prompt ? h("p", { className: "ask" }, head, blank, tail ?? "") : null, h("div", { className: "opts" }, ...opts), note].filter(Boolean));
+    return { card, title };
+  };
+  const ask = (n, focus = true) => {
+    clearTimeout(timer);
+    const { card, title } = (cards[n] ||= make(n));
+    root.replaceChildren(card);
     if (focus) title.focus({ preventScroll: true });
   };
   const score = () => {
     const t = h("h3", { textContent: `${list.length}문제 중 ${right}개를 한 번에 맞혔어요`, tabIndex: -1 });
-    root.replaceChildren(t, button("마무리 퀴즈 다시 풀기", "line", () => { i = right = 0; ask(true); }));
+    root.replaceChildren(t, button("마무리 퀴즈 다시 풀기", "line", () => { right = 0; cards = []; ask(0); }));
     t.focus({ preventScroll: true });
   };
-  ask();
+  ask(0, false);
   return root;
 }
 
@@ -115,15 +129,15 @@ function openSlides(slides, title, start = 0) {
   document.body.append(dlg); dlg.showModal(); go(start);
 }
 
-/* ── 단어 사전 미리보기: 보이면 1초에 한 장씩 세 번 넘긴 뒤, 손가락이 미는 모션을 반복한다.
+/* ── 씰짱백과 미리보기: 보이면 1초에 한 장씩 세 번 넘긴 뒤, 손가락이 미는 모션을 반복한다.
       직접 넘기면 둘 다 멈춘다. 오른쪽 위 아이콘은 마우스를 올리거나 2초 동안 조작이 없으면 강조 ── */
-function dictionary({ pdf, slides }, title) {
+function dictionary({ pdf, slides, fans }, title) {
   const down = pdf && h("a", { href: pdf, download: `${title}.pdf`, title: "PDF 다운로드", ariaLabel: "PDF 다운로드", innerHTML: icon("M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14") });
   if (!slides.length) return h("div", { className: "dict" }, h("a", { className: "line", href: pdf, download: `${title}.pdf`, textContent: "PDF 다운로드" }));
   let i = 0, drag = null, dragged = false, touched = false, auto, wheelAt = 0;
   const open = () => { stopHint(); openSlides(slides, title, i); };
   const strip = h("span", { className: "strip" }, ...slides.map(() => h("img", { alt: "", draggable: false })));
-  const hand = h("span", { className: "hand", innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12.6V4.7a1.7 1.7 0 0 1 3.4 0v5.6l5.3 1.1a2.6 2.6 0 0 1 2 3l-.7 4a3.6 3.6 0 0 1-3.5 3h-3.6a4 4 0 0 1-3.2-1.6l-4.1-5.5a1.6 1.6 0 0 1 2.4-2.1L9 14z"/></svg>` });
+  const hand = h("span", { className: "hand", innerHTML: `<svg viewBox="4 3 18 21" aria-hidden="true"><path d="M14.29 11.71c-.28-.14-.58-.21-.89-.21h-.61v-6c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v10.74l-3.44-.72c-.37-.08-.76.04-1.03.31-.43.44-.43 1.14 0 1.58l4.01 4.01c.38.37.89.58 1.42.58h6.1c1 0 1.84-.73 1.98-1.72l.63-4.47c.12-.85-.32-1.69-1.09-2.07l-4.08-2.03z"/></svg>` });
   const cover = h("button", { type: "button", className: "cover", ariaLabel: "슬라이드 크게 보기", onclick: () => { if (!dragged) open(); } }, strip, hand);
   const root = h("div", { className: "dict" }, cover,
     h("div", { className: "acts" }, down || null, h("button", { type: "button", title: "슬라이드 크게 보기", ariaLabel: "슬라이드 크게 보기", onclick: open, innerHTML: icon("M14.5 4H20v5.5M20 4l-6.5 6.5M9.5 20H4v-5.5M4 20l6.5-6.5") })));
@@ -175,7 +189,7 @@ function dictionary({ pdf, slides }, title) {
   };
   for (const ev of ["pointermove", "pointerdown", "keydown", "wheel", "touchstart", "touchmove", "scroll"]) document.addEventListener(ev, wait, { passive: true, capture: true, signal: stop.signal });
   wait();
-  return root;
+  return h("div", { className: "book" }, root, fans?.length ? h("div", { className: "fans" }, h("h3", { textContent: "이런 분들께 추천해요" }), h("ul", {}, ...fans.map((t) => h("li", { textContent: t })))) : null);
 }
 
 export function renderGuide(root, data, { slug, title, step, onStep }) {
@@ -183,9 +197,9 @@ export function renderGuide(root, data, { slug, title, step, onStep }) {
   const slides = Array.from({ length: data.slides || 0 }, (_, n) => `${base}slides/${n + 1}.jpg`);
   const openPage = (n) => openSlides(slides, title, n - 1);
   const steps = [];
-  const add = (id, name, el) => steps.push({ id, name, el: h("section", { className: `step ${id}` }, h("h2", { textContent: name }), el) });
+  const add = (id, name, el) => steps.push({ id, name, el: h("section", { className: `step ${id}`, ariaLabel: name }, el) });
   if (data.start?.length) add("start", "시작 전 퀴즈", quiz(data.start, { src, openPage }));
-  if (data.pdf || slides.length) add("dict", "단어 사전", dictionary({ pdf: data.pdf && base + data.pdf, slides }, title));
+  if (data.pdf || slides.length) add("dict", "씰짱백과", dictionary({ pdf: data.pdf && base + data.pdf, slides, fans: data.for }, title));
   if (data.try?.length) add("try", "실전 익히기", h("div", { className: "labs" }, ...data.try.map((t) => lab(t))));
   if (data.end?.length) add("end", "마무리 퀴즈", quiz(data.end, { result: true, src, openPage }));
 

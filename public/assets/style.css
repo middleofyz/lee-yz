@@ -110,7 +110,8 @@ mark { background: #ffe36b; color: #0a0a0a; padding: 0 2px; }
   display: flex; flex-direction: column;
 }
 body.split .panel { transform: none; }
-.panel-bar { flex: none; height: 41px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 var(--pad); border-bottom: 1px solid var(--line); font-size: 13px; }
+.panel-bar { flex: none; height: 41px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 var(--pad); background: #242424; font-size: 13px; }
+.panel-bar .home { display: none; }
 .panel-bar .crumb:empty { display: none; }
 .crumb-tags { flex: none; margin-right: auto; }
 .panel-bar .close { flex: none; }
@@ -190,7 +191,11 @@ body.split .panel { transform: none; }
 .guide:not(.live) .step > * { transition: none; }
 .step.below > * { opacity: 0; transform: translateY(72px); }
 .step.above > * { opacity: 0; transform: translateY(-48px); }
-.step > .dict { margin-block: auto; }
+.step > .book { margin-block: auto; }
+.fans { margin-top: 28px; }
+.fans ul { margin-top: 8px; list-style: none; }
+.fans li { padding: 11px 0; font-size: 15px; line-height: 1.55; border-top: 1px solid var(--line); }
+.fans li:first-child { border-top: 0; }
 .step.try { padding-bottom: 72px; }
 .post-head:has(+ .guide) { padding-bottom: 14px; }
 @media (max-height: 820px) { .step .opt { min-height: 44px; padding-block: 9px; } .step .opts { gap: 6px; margin-top: 8px; } .step .panes { margin-top: 12px; } }
@@ -201,11 +206,10 @@ body.split .panel { transform: none; }
   .steps + .step { scroll-margin-top: var(--head); }
   .paged > .nav { scroll-snap-align: end; }
 }
-.step h2 { font-size: clamp(21px, 1.9vw, 28px); font-weight: 600; line-height: 1.35; letter-spacing: -.02em; margin-bottom: clamp(12px, 2dvh, 22px); }
 .step h3 { font-size: clamp(17px, 1.4vw, 20px); font-weight: 600; line-height: 1.5; letter-spacing: -.01em; outline: none; }
 /* 언제든 다음 단계로 갈 수 있게 아래에 늘 보이는 작은 버튼 */
-.step-nav { position: sticky; bottom: 0; z-index: 3; margin-top: auto; display: flex; justify-content: space-between; padding: 4px calc(var(--pad) - 10px); background: #0a0a0a; border-top: 1px solid var(--line); }
-.step-nav button { padding: 9px 10px; font-size: 13px; line-height: 20px; color: var(--muted); }
+.step-nav { position: sticky; bottom: 0; z-index: 3; margin-top: auto; display: flex; justify-content: space-between; padding: 4px calc(var(--pad) - 10px); background: #242424; }
+.step-nav button { padding: 9px 10px; font-size: 13px; line-height: 20px; color: #c4c4c4; }
 .step-nav button:hover { color: var(--fg); }
 .step-nav button:disabled { visibility: hidden; }
 .guide :is(.primary, .line) { display: block; width: 100%; min-height: 50px; padding: 13px 16px; border-radius: 8px; font-size: 15px; font-weight: 600; line-height: 24px; text-align: center; scroll-margin-bottom: 64px; }
@@ -213,7 +217,18 @@ body.split .panel { transform: none; }
 .guide .line { background: #1f1f1f; }
 .guide .primary:hover { background: #fff; } .guide .line:hover { background: #2c2c2c; }
 .guide :is(button, a):focus-visible, .slides :is(.x, .turn):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.quiz .step-of { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+.quiz .step-of { display: flex; align-items: center; margin: -8px 0 4px -12px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.quiz .step-of button { width: 36px; height: 36px; font-size: 20px; line-height: 1; color: var(--fg); }
+.quiz .step-of button:disabled { color: #4a4a4a; cursor: default; }
+.cheer { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; animation: cheer 1s ease both; }
+.cheer > div { display: grid; justify-items: center; gap: 8px; padding: 26px 34px 20px; border-radius: 24px; background: rgba(20,20,20,.88); }
+.cheer svg { width: 104px; height: 104px; fill: none; stroke: #f28a3c; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.cheer circle { stroke-dasharray: 264; animation: draw .4s ease-out both; transform: rotate(-90deg); transform-origin: center; }
+.cheer path { stroke-dasharray: 58; animation: draw .25s .3s ease-out both; }
+.cheer b { color: #ffa765; font-size: 20px; font-weight: 600; }
+.cheer circle { --len: 264; } .cheer path { --len: 58; }
+@keyframes draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
+@keyframes cheer { 0% { opacity: 0; scale: .8; } 18% { opacity: 1; scale: 1.05; } 28%, 82% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1; } }
 .panes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 18px; }
 .pane img { width: 100%; border-radius: 8px; }
 .pane .lab-stage { margin: 0; height: clamp(130px, 23dvh, 240px); }
@@ -232,7 +247,7 @@ body.split .panel { transform: none; }
 .why:not(:empty) { margin-top: 14px; padding: 16px; border-radius: 8px; background: #161210; }
 .why.right { color: var(--hit-text); } .why.wrong { color: var(--miss-text); }
 .why strong { display: block; font-size: 13px; font-weight: 600; margin-bottom: 2px; }
-.why .page { margin-top: 8px; text-align: left; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.why .page { display: flex; justify-content: space-between; gap: 12px; width: 100%; margin-top: 12px; padding: 6px 0; border-bottom: 1px solid currentColor; text-align: left; white-space: nowrap; }
 .why .page:hover { color: #fff; }
 .quiz > .line { margin-top: 24px; }
 .dict { position: relative; }
@@ -240,8 +255,8 @@ body.split .panel { transform: none; }
 .strip { display: flex; width: 100%; height: 100%; transition: transform .6s var(--ease); }
 .strip.drag { transition: none; }
 .strip img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-.hand { position: absolute; left: 50%; bottom: 12%; width: 60px; height: 60px; margin-left: -30px; opacity: 0; pointer-events: none; filter: drop-shadow(0 3px 10px rgba(0,0,0,.45)); }
-.hand svg { width: 100%; height: 100%; fill: #fff; stroke: #0a0a0a; stroke-width: 1.3; stroke-linejoin: round; }
+.hand { position: absolute; left: 50%; bottom: 12%; width: 60px; height: 60px; margin-left: -30px; opacity: 0; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)) drop-shadow(0 5px 14px rgba(0,0,0,.45)); }
+.hand svg { width: 100%; height: 100%; fill: #fff; }
 /* 손가락이 왼쪽으로 밀면 슬라이드도 살짝 따라온다 */
 .hint .hand { animation: swipe 2.2s ease-in-out infinite; }
 .hint .strip { animation: follow 2.2s ease-in-out infinite; }
@@ -255,7 +270,7 @@ body.split .panel { transform: none; }
 .dict .acts > :nth-child(2) { animation-delay: .18s !important; }
 .dict .acts > :hover { animation-play-state: paused !important; }
 @keyframes beckon { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(242,138,60,0); } 50% { transform: scale(1.2); box-shadow: 0 0 0 5px rgba(242,138,60,.4), 0 0 26px 8px rgba(242,138,60,.75); } }
-@media (prefers-reduced-motion: reduce) { .strip { transition: none; } .hint :is(.hand, .strip) { animation: none; } .hint .hand { opacity: 1; } .dict:not(.playing):is(.idle, :hover) .acts > * { animation: none; box-shadow: 0 0 0 4px rgba(242,138,60,.6); } }
+@media (prefers-reduced-motion: reduce) { .cheer, .cheer * { animation: none; } .strip { transition: none; } .hint :is(.hand, .strip) { animation: none; } .hint .hand { opacity: 1; } .dict:not(.playing):is(.idle, :hover) .acts > * { animation: none; box-shadow: 0 0 0 4px rgba(242,138,60,.6); } }
 
 .labs { display: grid; gap: calc(var(--gap) * 1.7); }
 .lab-stage { margin-top: 16px; height: clamp(230px, 21vw, 330px); display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: #f1f1ef; color: #161616; }
@@ -332,6 +347,8 @@ body.split .panel { transform: none; }
   .steps { gap: 0; justify-content: space-between; }
   .pane .lab-stage { height: clamp(120px, 18dvh, 150px); }
   .pane:not(:only-child) .lab-stage > * { zoom: .56; }
+  .panel-bar .home { display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin: 0 -6px 0 -10px; }
+  .panel-bar .home svg { width: 21px; height: 21px; }
   .hand { width: 48px; height: 48px; margin-left: -24px; bottom: 6%; }
   .dict .acts { top: 10px; right: 12px; gap: 18px; }
   .slide { grid-template-columns: 84px minmax(0, 1fr) 62px; gap: 10px; }

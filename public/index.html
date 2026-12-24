@@ -36,7 +36,7 @@
 </div>
 
 <aside class="panel" id="panel" aria-hidden="true">
-  <div class="panel-bar"><span class="crumb" id="crumb"></span><span class="crumb-tags" id="crumbTags"></span><button type="button" class="close" id="closeBtn">닫기 ✕</button></div>
+  <div class="panel-bar"><button type="button" class="home" id="homeBtn" aria-label="홈"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8.5a.5.5 0 0 1-.5.5H14.5v-6h-5v6H4.5a.5.5 0 0 1-.5-.5z"/></svg></button><span class="crumb" id="crumb"></span><span class="crumb-tags" id="crumbTags"></span><button type="button" class="close" id="closeBtn">닫기 ✕</button></div>
   <div class="panel-body" id="panelBody"></div>
 </aside>
 
@@ -268,6 +268,7 @@ document.addEventListener("click", (e) => {
 });
 lanes.addEventListener("keydown", (e) => { const c = e.target.closest(".card"); if (c && e.key === "Enter" && !e.target.closest("button")) openPost(c.dataset.slug); });
 $("#closeBtn").onclick = () => closePanel();
+$("#homeBtn").onclick = () => { closePanel(); scrollTo(0, 0); };
 $("#contactBtn").onclick = () => current === "__contact" ? closePanel() : openContact();
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && current) closePanel();
