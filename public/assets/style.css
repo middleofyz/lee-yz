@@ -2,7 +2,16 @@
 
 :root {
   --bg: #fff;
-  --ix-red: #ff3350; --ix-blue: #1f66ff; --ix-yellow: #e6ff2a; /* 인덱스 */
+  /* 색상 팔레트. 새 색은 만들지 않고 여기서 고른다(쓰는 법은 README '색상')
+     기본 = 채움, -soft = 연한 바탕, -text = 밝은 바탕 위 글자, -light = 검정 바탕 위 글자 */
+  --yellow: #e6ff2a; --yellow-soft: #f8ffc4; --yellow-text: #5e6b00; --yellow-light: #f0ff85;
+  --red: #ff3350;    --red-soft: #ffe9ec;    --red-text: #d6173a;    --red-light: #ff9dab;
+  --blue: #1f66ff;   --blue-soft: #e8f0ff;   --blue-text: #1554e0;   --blue-light: #a9c6ff;
+  --green: #00d66b;  --green-soft: #ddfbea;  --green-text: #007d3e;  --green-light: #8ff0bd;
+  --orange: #ff7a1a; --orange-soft: #ffeedf; --orange-text: #c24400; --orange-light: #ffc79e;
+  --purple: #8b3dff; --purple-soft: #f1e8ff; --purple-text: #7426f0; --purple-light: #d2b5ff;
+  --gray: #8c94a3;   --gray-soft: #f0f2f5;   --gray-text: #4e5968;   --gray-light: #c9ced6;
+  --ix-red: var(--red); --ix-blue: var(--blue); --ix-yellow: var(--yellow); /* 인덱스 */
   --ink: #0a0a0a;
   --gap: clamp(32px, 3vw, 46px); /* 글 화면 구역 사이 여백 */
   --fg: var(--ink);
@@ -117,7 +126,7 @@ body.nobar .feed-head { padding-top: 14px; }
 .view button.on { color: var(--fg); }
 .view svg { width: 14px; height: 14px; }
 .empty { grid-column: 1 / -1; color: var(--muted); padding: 40px 0; text-align: center; }
-mark { background: #ffe36b; color: #0a0a0a; padding: 0 2px; }
+mark { background: var(--yellow); color: #0a0a0a; padding: 0 2px; }
 
 /* ── 우측 분할 패널 (게시글 · 연락처) ── */
 .panel {
@@ -196,7 +205,7 @@ body.split .panel { transform: none; }
 }
 
 /* ── 정보성 글 템플릿 (assets/guide.js · labs.js) ── */
-.guide { --hit: #f28a3c; --hit-ink: #1f0f04; --hit-text: #ffa765; --miss: #45151b; --miss-text: #ff8c90; flex: 1 0 auto; display: flex; flex-direction: column; word-break: keep-all; }
+.guide { --hit: var(--orange); --hit-ink: #1f0f04; --hit-text: var(--orange-light); --miss: #45151b; --miss-text: var(--red-light); flex: 1 0 auto; display: flex; flex-direction: column; word-break: keep-all; }
 .steps { position: sticky; top: 0; z-index: 3; display: flex; gap: 22px; padding: 0 var(--pad); background: #0a0a0a; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .steps button { flex: none; padding: 12px 0; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .steps button:hover { color: var(--fg); }
@@ -240,10 +249,10 @@ body.split .panel { transform: none; }
 .quiz .step-of button:disabled { color: #4a4a4a; cursor: default; }
 .cheer { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; animation: cheer 1s ease both; }
 .cheer > div { display: grid; justify-items: center; gap: 8px; padding: 26px 34px 20px; border-radius: 24px; background: rgba(20,20,20,.88); }
-.cheer svg { width: 104px; height: 104px; fill: none; stroke: #f28a3c; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.cheer svg { width: 104px; height: 104px; fill: none; stroke: var(--orange); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
 .cheer circle { stroke-dasharray: 264; animation: draw .4s ease-out both; transform: rotate(-90deg); transform-origin: center; }
 .cheer path { stroke-dasharray: 58; animation: draw .25s .3s ease-out both; }
-.cheer b { color: #ffa765; font-size: 20px; font-weight: 600; }
+.cheer b { color: var(--orange-light); font-size: 20px; font-weight: 600; }
 .cheer circle { --len: 264; } .cheer path { --len: 58; }
 @keyframes draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
 @keyframes cheer { 0% { opacity: 0; scale: .8; } 18% { opacity: 1; scale: 1.05; } 28%, 82% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1; } }
@@ -287,8 +296,8 @@ body.split .panel { transform: none; }
 .dict:not(.playing):is(.idle, :hover) .acts > * { animation: beckon 1.3s ease-in-out infinite; }
 .dict .acts > :nth-child(2) { animation-delay: .18s !important; }
 .dict .acts > :hover { animation-play-state: paused !important; }
-@keyframes beckon { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(242,138,60,0); } 50% { transform: scale(1.2); box-shadow: 0 0 0 5px rgba(242,138,60,.4), 0 0 26px 8px rgba(242,138,60,.75); } }
-@media (prefers-reduced-motion: reduce) { .cheer, .cheer * { animation: none; } .strip { transition: none; } .hint :is(.hand, .strip) { animation: none; } .hint .hand { opacity: 1; } .dict:not(.playing):is(.idle, :hover) .acts > * { animation: none; box-shadow: 0 0 0 4px rgba(242,138,60,.6); } }
+@keyframes beckon { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,122,26,0); } 50% { transform: scale(1.2); box-shadow: 0 0 0 5px rgba(255,122,26,.4), 0 0 26px 8px rgba(255,122,26,.75); } }
+@media (prefers-reduced-motion: reduce) { .cheer, .cheer * { animation: none; } .strip { transition: none; } .hint :is(.hand, .strip) { animation: none; } .hint .hand { opacity: 1; } .dict:not(.playing):is(.idle, :hover) .acts > * { animation: none; box-shadow: 0 0 0 4px rgba(255,122,26,.6); } }
 
 .labs { display: grid; gap: calc(var(--gap) * 1.7); }
 .lab-stage { margin-top: 16px; height: clamp(230px, 21vw, 330px); display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: #f1f1ef; color: #161616; }
