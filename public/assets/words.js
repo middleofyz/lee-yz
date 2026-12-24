@@ -31,7 +31,7 @@
       for (const c of [ALL, HUE.has(eps[e].cat) ? eps[e].cat : "기타"]) {
         const M = by.get(c);
         if (!M.has(k)) M.set(k, { w: m && m[1] ? m[1] : word, en: m && m[1] ? m[2] : "", of: [] });
-        M.get(k).of.push({ e, mean: String(mean).split("^").map((s) => s.trim()).filter(Boolean) });
+        M.get(k).of.push({ e, raw, mean: String(mean).split("^").map((s) => s.trim()).filter(Boolean) });
       }
     }
     return [[ALL, "ink", 1], ...CATS].map(([cat, color, dark], i) => {
@@ -49,6 +49,7 @@
       <span class="m">${hl(r.of[0].mean.map((m) => /[.?!]"?$/.test(m) ? m : m + ".").join(" "))}</span>
       <span class="eps">${r.of.map(({ e }) => { const p = EPS[e]; return `<a href="${esc(p.href)}" data-e="${e}" style="--h:var(--${HUE.get(p.cat) || HUE.get("기타")})" aria-label="${esc(p.name)}"${/^https?:/.test(p.href) ? ` target="_blank" rel="noopener"` : ""}><img src="${esc(p.cover)}" alt="" width="64" height="36" loading="lazy"></a>`; }).join("")}</span>`);
     d.data = r;
+    window.onWordsRow?.(d, r, EPS); // 미리보기에서만: 검토할 단어 고르기 칸
     return d;
   }
 
@@ -138,7 +139,7 @@
   top.querySelector(".q2x").onclick = () => { input.value = ""; run(); input.focus(); };
 
   main.addEventListener("click", (e) => {
-    if (e.target.closest("a")) return;
+    if (e.target.closest("a, label")) return;
     const s = sheets.find((x) => x.el === e.target.closest(".sheet")); if (!s) return;
     if (e.target.closest("h2") || !s.el.classList.contains("open")) return toggle(s);
     const d = e.target.closest(".row"); if (d) d === cur && !matchMedia("(hover: hover)").matches ? hide() : show(d);
