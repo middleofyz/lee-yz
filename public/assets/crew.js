@@ -3,7 +3,7 @@
 (() => {
   const START = 3000;                       // 등장까지 기다리는 시간(ms)
   const TABS = [["yellow", 376, "이유진"], ["blue", 476, "BX 디자이너"], ["red", 576, "브랜드에 인덱스를 꽂는"]]; // 아래부터. 색은 style.css의 --ix-*
-  const CW = 360, CH = 400, STAND = 372, EDGE = 8, FOOT = 6, SHEET = "assets/crew/crew.webp?v=3";
+  const CW = 360, CH = 400, STAND = 372, EDGE = 8, FOOT = 6, SHEET = "assets/crew/crew.webp?v=4";
   const ROW = { R: 0, B: 1, Y: 2, W: 3 };
   const COLS = 14, F = { stand: 0, step: 1, pass: 2, push: 3, push2: 4, up: 5, hit: 6, point: 3, wave: 5, kick: 7, arms: 8, fixA: 9, fixB: 10, rest: 11, rollA: 12, rollB: 13 };
   const SIZE = .8;                          // 미니어처 크기

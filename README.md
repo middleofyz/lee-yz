@@ -51,7 +51,7 @@ lee-yz.com의 화면·모션·그림은 `public/assets/style.css` 맨 위의 팔
 |---|---|---|---|---|---|
 | `--yellow` | `#E6FF2A` | `#F8FFC4` | `#5E6B00` | `#F0FF85` | 검정 |
 | `--red` | `#FF3350` | `#FFE9EC` | `#D6173A` | `#FF9DAB` | 흰색(큰 글자만), 작은 글자는 검정 |
-| `--blue` | `#1F66FF` | `#E8F0FF` | `#1554E0` | `#A9C6FF` | 흰색 |
+| `--blue` | `#4CCBFF` | `#E2F6FF` | `#0074AD` | `#A8E5FF` | 검정 |
 | `--green` | `#00D66B` | `#DDFBEA` | `#007D3E` | `#8FF0BD` | 검정 |
 | `--orange` | `#FF7A1A` | `#FFEEDF` | `#C24400` | `#FFC79E` | 검정 |
 | `--purple` | `#8B3DFF` | `#F1E8FF` | `#7426F0` | `#D2B5FF` | 흰색 |
