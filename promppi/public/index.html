@@ -32,7 +32,7 @@
       <div class="sort" id="sort" role="group" aria-label="정렬"><button type="button" data-sort="">최신순</button><button type="button" data-sort="old">오래된순</button></div>
       <div class="view" id="view" role="group" aria-label="보기 방식"><button type="button" data-view="image" aria-label="이미지뷰" title="이미지뷰"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg></button><button type="button" data-view="list" aria-label="리스트뷰" title="리스트뷰"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 2h3v3H1zM6 3h9v1.4H6zM1 6.5h3v3H1zM6 7.4h9v1.4H6zM1 11h3v3H1zM6 11.8h9v1.4H6z"/></svg></button></div>
       <div class="tagbar" id="tagbar" role="group" aria-label="태그"></div>
-      <label class="q2box"><input id="q2" class="q2" type="search" placeholder="검색" autocomplete="off" aria-label="목록 검색"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5.2"/><path d="M11 11l3.6 3.6" stroke-linecap="round"/></svg></label>
+      <div class="q2box" role="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5.2"/><path d="M11 11l3.6 3.6" stroke-linecap="round"/></svg><input id="q2" class="q2" type="search" placeholder="검색" autocomplete="off" aria-label="목록 검색"><button type="button" class="q2x" id="q2x" aria-label="검색어 지우기"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9"/></svg></button></div>
     </div>
     <div class="grid" id="grid"></div>
     <div class="sentinel" id="sentinel"></div>
@@ -456,6 +456,7 @@ for (const el of [q2]) {
   const run = () => { clearTimeout(timer); const v = el.value.trim(); if (v !== q) { q = v; reset(true); } };
   el.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 250); });
   el.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) run(); });
+  el.parentElement.addEventListener("click", (e) => { if (e.target.closest("#q2x")) { el.value = ""; run(); } el.focus(); });
 }
 
 // 이미지뷰 · 리스트뷰 (모바일 기본은 리스트뷰, 직접 고른 보기는 이 브라우저에 기억)
