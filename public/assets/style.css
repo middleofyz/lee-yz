@@ -5,8 +5,8 @@
   /* 색상 팔레트. 새 색은 만들지 않고 여기서 고른다(쓰는 법은 README '색상')
      기본 = 채움, -soft = 연한 바탕, -text = 밝은 바탕 위 글자, -light = 검정 바탕 위 글자 */
   --yellow: #e6ff2a; --yellow-soft: #f8ffc4; --yellow-text: #5e6b00; --yellow-light: #f0ff85;
-  --red: #ff4a40;    --red-soft: #ffe9ec;    --red-text: #d6173a;    --red-light: #ff9dab;
-  --blue: #4ccbff;   --blue-soft: #e2f6ff;   --blue-text: #0074ad;   --blue-light: #a8e5ff;
+  --red: #ff3d1f;    --red-soft: #ffebe7;    --red-text: #cf2a0e;    --red-light: #ffa392;
+  --blue: #2340ff;   --blue-soft: #e9ecff;   --blue-text: #1f38e0;   --blue-light: #aab5ff;
   --green: #00d66b;  --green-soft: #ddfbea;  --green-text: #007d3e;  --green-light: #8ff0bd;
   --orange: #ff7a1a; --orange-soft: #ffeedf; --orange-text: #c24400; --orange-light: #ffc79e;
   --purple: #8b3dff; --purple-soft: #f1e8ff; --purple-text: #7426f0; --purple-light: #d2b5ff;
@@ -60,11 +60,12 @@ body.split .bar { width: calc(100% - var(--panel)); }
 .ix { color: #0a0a0a; font-weight: 600; letter-spacing: -.03em; white-space: nowrap; }
 .ix span { display: inline-block; vertical-align: top; }
 .ix { display: flex; transform-origin: 0 50%; mix-blend-mode: multiply; }
-.ix-red { --c: var(--ix-red); } .ix-blue { --c: var(--ix-blue); } .ix-yellow { --c: var(--ix-yellow); }
+.ix-red { --c: var(--ix-red); } .ix-blue { --c: var(--ix-blue); }
+.ix-red, .ix-blue { color: #fff; } .ix-yellow { --c: var(--ix-yellow); }
 .film, .tip, .chip, .paint { background: var(--c); }
 .film { flex: none; opacity: .4; }
 .tip { flex: 1; min-width: 0; }
-.mini { background: url(crew/crew.webp?v=6) 0 0 / 1400% 400% no-repeat; }
+.mini { background: url(crew/crew.webp?v=7) 0 0 / 1400% 400% no-repeat; }
 .grip { position: absolute; left: 26%; top: 5%; width: 47%; height: 94%; pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .crew-air { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
 .holding, .holding * { cursor: grabbing !important; }
