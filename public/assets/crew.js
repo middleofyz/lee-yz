@@ -25,7 +25,8 @@
   function splitTitle() {
     const text = h1.textContent, node = h1.firstChild, r = document.createRange();
     const em = parseFloat(getComputedStyle(h1).fontSize);
-    const left = [...text].map((_, i) => (r.setStart(node, i), r.setEnd(node, i + 1), r.getBoundingClientRect().left));
+    const left = [...text].map((_, i) => (r.setStart(node, i), r.setEnd(node, i + 1), r.getBoundingClientRect().left - h1.getBoundingClientRect().left));
+    const wide = h1.getBoundingClientRect().width;
     const cs = getComputedStyle(h1), g = document.createElement("canvas").getContext("2d");
     g.font = `${cs.fontWeight} 200px ${cs.fontFamily}`;
     const a = g.measureText(text[0]), z = g.measureText(text.at(-1));
@@ -34,7 +35,8 @@
     h1.textContent = "";
     letters = [...text].map((c) => { const s = document.createElement("span"); s.className = "ch"; s.textContent = c; s.setAttribute("aria-hidden", "true"); h1.append(s); return s; });
     base = document.createElement("i"); base.className = "base"; h1.append(base);
-    letters.forEach((s, i) => { const d = left[i] - s.getBoundingClientRect().left; s.style.marginLeft = `${d / em}em`; });
+    letters.forEach((s, i) => { const d = left[i] - (s.getBoundingClientRect().left - h1.getBoundingClientRect().left); s.style.marginLeft = `${d / em}em`; });
+    letters.at(-1).style.marginRight = `${(wide - h1.getBoundingClientRect().width) / em}em`; // 가운데 정렬 유지
   }
 
   function measure() {
