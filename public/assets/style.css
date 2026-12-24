@@ -89,6 +89,8 @@ body.nobar .feed-head { padding-top: 14px; }
 /* 왼쪽 절반 = 작업(4:5), 오른쪽 절반 = 정보(16:9). 양쪽 칸 수가 같아 가로 합계는 항상 짝수 */
 .lanes { --n: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--pad); padding: 18px var(--pad) 80px; min-height: 100svh; align-items: start; }
 .lane h3 { font-size: 13px; font-weight: 600; padding-bottom: 12px; }
+.to-words { font-size: 13px; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
+.lane h3 .to-words { float: right; } .lane.all > .to-words:not([hidden]) { display: inline-block; margin-bottom: 14px; }
 .grid { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 40px var(--pad); }
 @container (min-width: 960px) { .lanes { --n: 2; } }
 @container (min-width: 1560px) { .lanes { --n: 3; } }

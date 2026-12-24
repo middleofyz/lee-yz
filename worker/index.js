@@ -1,9 +1,10 @@
 // lee-yz.com Worker (포트폴리오). 프롬삐 블로그는 promppi/ 폴더의 별도 Worker(promppi.com)
 // - /api/posts : 발행 시각이 지난 글만 목록·검색으로 돌려줌 (예약 발행). kind=work(왼쪽) | info(오른쪽)
 // - /_data/*   : 아직 발행 전인 글 본문은 404
+// - /api/words : 씰짱백과 단어 모음(/words). 공개된 글의 단어만. 글이 공개되는 시각에 저절로 더해진다
 // - /p/<slug>  : 목록 화면 + 우측 패널. unlisted 글은 주소로만 열리고 검색에 잡히지 않음
 
-const INDEX = "/_data/index.json";
+const INDEX = "/_data/index.json", WORDS = "/_data/words.json";
 
 async function published(env, origin) {
   const res = await env.ASSETS.fetch(new Request(origin + INDEX));
@@ -43,13 +44,25 @@ export default {
         const hay = norm([p.num, p.title, p.excerpt, p.tags.join(" "), p.text].join(" "));
         return words.every((w) => hay.includes(w));
       });
-      return json({ tags, posts: posts.map(strip) });
+      const dict = await env.ASSETS.fetch(new Request(url.origin + WORDS)), has = dict.ok ? await dict.json() : {};
+      return json({ tags, posts: posts.map(strip), words: all.some((p) => has[p.slug]) }); // words: 단어 모음에 보일 단어가 있는지
     }
 
     if (path.startsWith("/api/post/")) {
       const slug = decode(path.slice("/api/post/".length));
       const post = (await published(env, url.origin)).find((p) => p.slug === slug);
       return post ? json(strip(post)) : json({ error: "not_found" }, 404);
+    }
+
+    if (path === "/api/words") {
+      const res = await env.ASSETS.fetch(new Request(url.origin + WORDS));
+      const all = res.ok ? await res.json() : {}, eps = [], words = [];
+      for (const p of (await published(env, url.origin)).filter((p) => !p.unlisted && all[p.slug])) {
+        const d = all[p.slug];
+        eps.push({ name: d.name, cat: d.cat, cover: /^(https?:)?\//.test(p.cover) ? p.cover : "/" + p.cover, href: "/p/" + encodeURIComponent(p.slug) });
+        for (const [w, m] of d.words) words.push([eps.length - 1, w, m]);
+      }
+      return json({ eps, words });
     }
 
     // 비슷한 글 6개: 같은 태그 > 같은 종류 > 겹치는 단어 순. 비공개 글에서는 비공개 글도 후보(공개 전 확인용)

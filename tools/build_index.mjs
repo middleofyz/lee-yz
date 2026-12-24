@@ -51,6 +51,17 @@ function guide(slug) {
   return true;
 }
 
+// 씰짱백과 편의 단어(<slug>.words.json) → _data/words.json. 공개 여부는 Worker가 글의 publishAt으로 거른다
+const words = {};
+function wordsOf(slug, meta) {
+  const f = join(dir, `${slug}.words.json`);
+  if (!existsSync(f)) { if (!meta.unlisted && /씰짱백과/.test(meta.title + [].concat(meta.tags || []).join())) console.warn(`  ! ${slug}: 단어 파일(${slug}.words.json)이 없어 단어 모음에 나오지 않음`); return; }
+  const d = JSON.parse(readFileSync(f, "utf8"));
+  if (!d.name || !d.cat || !d.words?.length || d.words.some((w) => w.length !== 2 || !w[0] || !w[1])) throw new Error(`${slug}.words.json: name·cat·words 확인`);
+  if (!meta.cover) throw new Error(`${slug}.md: 단어 모음 썸네일로 쓸 cover 없음`);
+  words[slug] = d;
+}
+
 const posts = [];
 for (const f of readdirSync(dir).filter((f) => f.endsWith(".md"))) {
   const slug = f.replace(/\.md$/, "");
@@ -58,6 +69,7 @@ for (const f of readdirSync(dir).filter((f) => f.endsWith(".md"))) {
   for (const k of ["title", "publishAt"]) if (!meta[k]) throw new Error(`${f}: ${k} 없음`);
   if (Number.isNaN(Date.parse(meta.publishAt))) throw new Error(`${f}: publishAt 형식 오류 (예: 2026-12-24T09:00:00+09:00)`);
   if (!["work", "info"].includes(meta.kind)) throw new Error(`${f}: kind 는 work 또는 info`);
+  wordsOf(slug, meta);
   posts.push({
     slug,
     kind: meta.kind,
@@ -75,5 +87,6 @@ for (const f of readdirSync(dir).filter((f) => f.endsWith(".md"))) {
 }
 posts.sort((a, b) => Date.parse(b.publishAt) - Date.parse(a.publishAt));
 writeFileSync(join(root, "public/_data/index.json"), JSON.stringify({ updated: new Date().toISOString(), posts }, null, 1) + "\n");
-console.log(`index.json: ${posts.length}개`);
+writeFileSync(join(root, "public/_data/words.json"), JSON.stringify(words) + "\n");
+console.log(`index.json: ${posts.length}개, 단어: ${Object.values(words).reduce((n, d) => n + d.words.length, 0)}개`);
 for (const p of posts) console.log(`  ${p.publishAt}  ${p.draft ? "[초안] " : ""}${p.unlisted ? "[주소로만] " : ""}${p.kind}  ${p.slug}`);

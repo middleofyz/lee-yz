@@ -40,6 +40,12 @@
 - 마지막의 추천 콘텐츠 6개는 태그·종류·겹치는 단어로 자동 선정. 다른 글이 없으면 나오지 않는다
 - `unlisted: true`: 목록에는 없고 `/p/<slug>` 주소로만 열린다. 공개 전 확인용
 
+### 씰짱백과 단어 모음 (/words)
+- 분류 11개가 종이 한 장씩. 공개된 편의 단어만 나오고, 예약 발행한 편은 그 시각에 저절로 더해진다. 단어가 하나도 없으면 홈에 링크가 나오지 않는다
+- 편을 올릴 때 글과 함께 `public/_data/posts/<slug>.words.json`을 만든다(비공개 저장소 `yz-private`에서 `python3 tools/dict_db.py export 편명 <경로>`). 글 머리말의 `cover`가 썸네일이 된다. 그다음 `build_index.mjs`
+- 저장소가 공개라서 **아직 올릴 계획이 없는 편의 단어 파일은 커밋하지 않는다.** 전체 미리보기는 개인 홈 https://me.lee-yz.com/words/ (이 저장소의 `assets/words.js`·`words.css`를 그대로 불러 쓴다)
+- 분류 순서와 종이 색은 `public/assets/words.js`의 `CATS`. 개인 홈 `data/dict/cats.tsv`와 이름을 똑같이 맞춘다
+
 - 본문은 적은 순서대로 보인다. 이미지는 패널 폭을 채우고, `![](주소 "캡션")` 의 따옴표 안이 캡션
 - 예약 발행(`publishAt` 미래 시각)·초안(`draft: true`)은 사이트에서만 숨겨진다. 저장소가 공개라서 비공개 자료는 커밋하지 않는다
 - 홈 제목 모션: `public/assets/crew.js`(순서·시간), 색은 `style.css`의 `--ix-*`, 그림은 `assets/crew/crew.webp`(14칸×4줄: 빨강·파랑·노랑·흰 모자)
