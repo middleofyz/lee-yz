@@ -4,9 +4,9 @@
   const START = 3000;                       // 등장까지 기다리는 시간(ms)
   // 필름 인덱스 3장, 아래부터. gap = Z와의 간격(u), tip = Info 선에서 색이 시작하는 자리(u), end = 끝(u), small = 좁은 화면의 끝(화면 너비 비율), tilt = 기울기(도)
   const TABS = [
-    { color: "yellow", text: "이유진", gap: 17, tip: 26, end: 1128, small: .67, tilt: -.45 },
-    { color: "blue", text: "BX 디자이너", gap: 21, tip: 10, end: 1172, small: .775, tilt: .5 },
-    { color: "red", text: "브랜드에 인덱스를 꽂는", gap: 14, tip: 18, end: 1262, small: .885, tilt: -.6 },
+    { color: "yellow", text: "이유진", gap: 31, tip: 38, end: 1128, small: .67, tilt: -.45 },
+    { color: "blue", text: "BX 디자이너", gap: 35, tip: 24, end: 1172, small: .775, tilt: .5 },
+    { color: "red", text: "브랜드에 인덱스를 꽂는", gap: 28, tip: 30, end: 1262, small: .885, tilt: -.6 },
   ];
   const CW = 360, CH = 400, STAND = 372, EDGE = 8, FOOT = 6, SHEET = "assets/crew/crew.webp?v=7";
   const ROW = { R: 0, B: 1, Y: 2, W: 3 };
@@ -58,7 +58,7 @@
     const slim = W <= 640, q = slim ? .62 : 1, font = W * .047;
     const mid = y - ink.h * em * q / 2, pitch = Math.min(slim ? font / .5 / .84 : 105 * s, (Math.min(mid, H - mid) - 12 * s) / 1.5), h = pitch * .84, yt = mid + pitch * 1.5 - (pitch - h) / 2;
     const l = h1.offsetLeft + letters[0].offsetLeft + ink.l * em, z = h1.offsetLeft + letters.at(-1).offsetLeft + ink.r * em;
-    const zr = pad + (z - l) * q, from = TABS.map((t) => zr + (slim ? 5 + t.tip * .1 : t.gap * s)), tips = TABS.map((t, i) => slim ? from[i] + 20 + t.tip * .1 : info + t.tip * s), ends = TABS.map((t) => slim ? t.small * W : t.end * s);
+    const zr = pad + (z - l) * q, from = TABS.map((t) => zr + (slim ? 9 + t.tip * .1 : t.gap * s)), tips = TABS.map((t, i) => slim ? from[i] + 20 + t.tip * .1 : info + t.tip * s), ends = TABS.map((t) => slim ? t.small * W : t.end * s);
     M = { W, H, s, y, yt, pitch, h, from, ends, l, z, q, go: pad - l, at: letters.map((c) => h1.offsetLeft + c.offsetLeft - l), k: Math.max(97 * Math.min(s, H / 325), 44) * SIZE / STAND };
     letters.forEach((c) => { c.style.transformOrigin = `0 ${y - h1.offsetTop - c.offsetTop}px`; });
     tabs.forEach((t, i) => { t.el.style.cssText = `width:${ends[i] - from[i]}px;height:${h}px;top:${yt - pitch * i - h}px;font-size:${slim ? font : h * .46}px;line-height:${h}px`; t.film.style.width = `${tips[i] - from[i]}px`; t.tip.style.cssText = `border-radius:0 ${h * .16}px ${h * .16}px 0;padding-left:${h * .3}px`; });
