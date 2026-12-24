@@ -236,17 +236,26 @@ body.split .panel { transform: none; }
 .why .page:hover { color: #fff; }
 .quiz > .line { margin-top: 24px; }
 .dict { position: relative; }
-.dict .cover { display: block; width: 100%; aspect-ratio: 16 / 9; background: #1a1a1a; }
-.dict .cover img { width: 100%; height: 100%; object-fit: contain; }
+.dict .cover { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; background: #1a1a1a; overflow: hidden; touch-action: pan-y pinch-zoom; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.strip { display: flex; width: 100%; height: 100%; transition: transform .6s var(--ease); }
+.strip.drag { transition: none; }
+.strip img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.hand { position: absolute; left: 50%; bottom: 12%; width: 60px; height: 60px; margin-left: -30px; opacity: 0; pointer-events: none; filter: drop-shadow(0 3px 10px rgba(0,0,0,.45)); }
+.hand svg { width: 100%; height: 100%; fill: #fff; stroke: #0a0a0a; stroke-width: 1.3; stroke-linejoin: round; }
+/* 손가락이 왼쪽으로 밀면 슬라이드도 살짝 따라온다 */
+.hint .hand { animation: swipe 2.2s ease-in-out infinite; }
+.hint .strip { animation: follow 2.2s ease-in-out infinite; }
+@keyframes swipe { 0% { opacity: 0; translate: 90px 0; } 16% { opacity: 1; translate: 90px 0; scale: 1; } 24% { translate: 90px 0; scale: .88; } 62% { opacity: 1; translate: -90px 0; scale: .88; } 76%, 100% { opacity: 0; translate: -90px 0; scale: 1; } }
+@keyframes follow { 0%, 24% { translate: 0 0; } 62% { translate: -16% 0; } 84%, 100% { translate: 0 0; } }
 .dict .acts { position: absolute; top: 14px; right: 16px; display: flex; gap: 20px; }
 .dict .acts > * { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: #0a0a0a; color: #fff; }
 .dict .acts svg { width: 22px; height: 22px; }
 .dict .acts > :hover { background: var(--hit); color: var(--hit-ink); }
-.dict:is(.idle, :hover) .acts > * { animation: beckon 1.3s ease-in-out infinite; }
+.dict:not(.playing):is(.idle, :hover) .acts > * { animation: beckon 1.3s ease-in-out infinite; }
 .dict .acts > :nth-child(2) { animation-delay: .18s !important; }
 .dict .acts > :hover { animation-play-state: paused !important; }
 @keyframes beckon { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(242,138,60,0); } 50% { transform: scale(1.2); box-shadow: 0 0 0 5px rgba(242,138,60,.4), 0 0 26px 8px rgba(242,138,60,.75); } }
-@media (prefers-reduced-motion: reduce) { .dict:is(.idle, :hover) .acts > * { animation: none; box-shadow: 0 0 0 4px rgba(242,138,60,.6); } }
+@media (prefers-reduced-motion: reduce) { .strip { transition: none; } .hint :is(.hand, .strip) { animation: none; } .hint .hand { opacity: 1; } .dict:not(.playing):is(.idle, :hover) .acts > * { animation: none; box-shadow: 0 0 0 4px rgba(242,138,60,.6); } }
 
 .labs { display: grid; gap: calc(var(--gap) * 1.7); }
 .lab-stage { margin-top: 16px; height: clamp(230px, 21vw, 330px); display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: #f1f1ef; color: #161616; }
@@ -298,26 +307,32 @@ body.split .panel { transform: none; }
 .lab-num div:first-child { grid-column: 1 / -1; } .lab-num dt { font-size: 14px; color: #6a6a66; }
 .lab-num dd { font-size: 24px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .lab-num div:first-child dd { font-size: 52px; }
 
-/* 슬라이드 전체 화면. 세로 화면에서는 회전 버튼으로 90도 돌려 볼 수 있다 */
-.slides { --turn: 0; overscroll-behavior: contain; position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; color: #fff; overflow: hidden; touch-action: pinch-zoom; }
+/* 슬라이드 크게 보기. 세로 화면은 목록(.list), 회전하거나 가로 화면이면 한 장씩(.stage) */
+.slides { overscroll-behavior: contain; position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; color: #fff; overflow: hidden; }
 .slides .stage { position: absolute; top: 50%; left: 50%; width: 100vw; height: 100dvh; transform: translate(-50%, -50%); }
-.slides img { width: 100%; height: 100%; object-fit: contain; }
+.slides .stage img { width: 100%; height: 100%; object-fit: contain; }
+.slides .list { display: none; }
 .slides .side { position: absolute; top: 0; bottom: 0; width: 50%; -webkit-tap-highlight-color: transparent; outline: none; }
 .slides .prev { left: 0; cursor: w-resize; } .slides .next { right: 0; cursor: e-resize; } .slides .side:disabled { cursor: default; }
 .slides :is(.x, .num-of) { position: absolute; padding: 8px 14px; border-radius: 999px; background: rgba(0,0,0,.72); font-size: 14px; line-height: 20px; }
 .slides .x { top: 14px; right: 14px; } .slides .num-of { bottom: 14px; right: 14px; font-variant-numeric: tabular-nums; pointer-events: none; }
-.slides * { touch-action: pinch-zoom; }
+.slides .stage, .slides .stage * { touch-action: pinch-zoom; }
 .slides .turn { display: none; position: absolute; bottom: 12px; left: 14px; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: #2c2c2c; }
 .slides .turn svg { width: 24px; height: 24px; }
 @media (orientation: portrait) {
   .slides .turn { display: grid; }
-  .slides.turned { --turn: 1; }
+  .slides:not(.turned) .list { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 64px 0 76px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; outline: none; }
+  .slides .list img { flex: none; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #161616; }
+  .slides:not(.turned) .stage { pointer-events: none; }
+  .slides:not(.turned) .stage :is(img, .side) { display: none; }
+  .slides:not(.turned) .stage :is(.x, .turn) { pointer-events: auto; }
   .slides.turned .stage { width: 100dvh; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); }
 }
 @media (max-width: 800px) {
   .steps { gap: 0; justify-content: space-between; }
   .pane .lab-stage { height: clamp(120px, 18dvh, 150px); }
   .pane:not(:only-child) .lab-stage > * { zoom: .56; }
+  .hand { width: 48px; height: 48px; margin-left: -24px; bottom: 6%; }
   .dict .acts { top: 10px; right: 12px; gap: 18px; }
   .slide { grid-template-columns: 84px minmax(0, 1fr) 62px; gap: 10px; }
 }

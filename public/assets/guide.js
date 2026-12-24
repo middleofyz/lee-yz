@@ -69,53 +69,108 @@ function quiz(list, { result, src, openPage }) {
   return root;
 }
 
-/* ── 슬라이드 전체 화면 ── */
+/* ── 슬라이드 크게 보기: 인터넷 창 안을 채운다. 가로 화면은 한 장씩, 세로 화면은 여러 장을 아래로 스크롤 ── */
+const portrait = matchMedia("(orientation: portrait)");
 function openSlides(slides, title, start = 0) {
   let i = 0, x0 = null;
   const img = h("img", { alt: "" }), num = h("span", { className: "num-of" });
   const prev = h("button", { type: "button", className: "side prev", ariaLabel: "이전 슬라이드", onclick: () => go(i - 1) });
   const next = h("button", { type: "button", className: "side next", ariaLabel: "다음 슬라이드", onclick: () => go(i + 1) });
   const close = button("닫기 ✕", "x", () => dlg.close());
-  // 세로 화면에서만 보인다. 처음에는 세로 그대로, 누르면 90도 돌려 화면을 채운다
-  const turn = h("button", { type: "button", className: "turn", title: "슬라이드 회전", ariaLabel: "슬라이드 회전", innerHTML: icon("M20 5v5h-5M19.4 10A8 8 0 1 0 20 14"), onclick: () => turn.setAttribute("aria-pressed", dlg.classList.toggle("turned")) });
-  const dlg = h("dialog", { className: "slides", ariaLabel: title }, h("div", { className: "stage" }, img, prev, next, num, turn, close));
-  const go = (n) => {
+  // 세로 화면에서만 보인다. 누르면 보던 장을 90도 돌려 한 장씩, 다시 누르면 목록으로
+  const turn = h("button", { type: "button", className: "turn", title: "슬라이드 회전", ariaLabel: "슬라이드 회전", innerHTML: icon("M20 5v5h-5M19.4 10A8 8 0 1 0 20 14"), onclick: () => { const n = i; turn.setAttribute("aria-pressed", dlg.classList.toggle("turned")); go(n); } });
+  const list = h("div", { className: "list" }, ...slides.map((u, n) => h("img", { loading: "lazy", src: u, alt: `${title} ${n + 1}쪽` })));
+  const dlg = h("dialog", { className: "slides", ariaLabel: title }, list, h("div", { className: "stage" }, img, prev, next, num, turn, close));
+  const listed = () => portrait.matches && !dlg.classList.contains("turned");
+  const mark = (n) => { i = n; num.textContent = `${n + 1} / ${slides.length}`; };
+  const go = (n, smooth) => {
     if (n < 0 || n >= slides.length) return;
-    i = n; img.src = slides[i]; img.alt = `${title} ${i + 1}쪽`; num.textContent = `${i + 1} / ${slides.length}`;
-    prev.disabled = !i; next.disabled = i === slides.length - 1;
-    for (const k of [i + 1, i - 1]) if (slides[k]) new Image().src = slides[k];
+    mark(n);
+    if (listed()) { list.children[n].scrollIntoView({ block: "center", behavior: smooth && !calm ? "smooth" : "instant" }); return; }
+    img.src = slides[n]; img.alt = `${title} ${n + 1}쪽`;
+    prev.disabled = !n; next.disabled = n === slides.length - 1;
+    for (const k of [n + 1, n - 1]) if (slides[k]) new Image().src = slides[k];
   };
+  list.addEventListener("scroll", () => {
+    if (!listed()) return;
+    // 화면 가운데에 가장 가까운 장. 맨 위·맨 아래에서는 첫 장·끝 장
+    const mid = list.clientHeight / 2, gap = [...list.children].map((c) => { const r = c.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - mid); });
+    mark(list.scrollTop < 2 ? 0 : list.scrollTop + list.clientHeight > list.scrollHeight - 2 ? slides.length - 1 : gap.indexOf(Math.min(...gap)));
+  }, { passive: true });
   dlg.addEventListener("keydown", (e) => {
     e.stopPropagation(); // 뒤의 글 패널까지 닫히지 않게
-    const d = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key];
-    if (d) { e.preventDefault(); go(i + d); }
-    if (e.key === "Home") go(0); if (e.key === "End") go(slides.length - 1);
+    const n = { ArrowRight: i + 1, ArrowDown: i + 1, PageDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, PageUp: i - 1, Home: 0, End: slides.length - 1 }[e.key];
+    if (n != null) { e.preventDefault(); go(n, true); }
   });
   // 돌려서 볼 때는 미는 방향도 함께 돌아간다
-  const at = (e) => (getComputedStyle(dlg).getPropertyValue("--turn").trim() === "1" ? e.changedTouches[0].clientY : e.changedTouches[0].clientX);
-  dlg.addEventListener("touchstart", (e) => { x0 = e.touches.length === 1 && !(visualViewport?.scale > 1) ? at(e) : null; }, { passive: true });
+  const zoomed = () => visualViewport?.scale > 1;
+  const at = (e) => (portrait.matches ? e.changedTouches[0].clientY : e.changedTouches[0].clientX);
+  dlg.addEventListener("touchstart", (e) => { x0 = e.touches.length === 1 && !zoomed() && !listed() ? at(e) : null; }, { passive: true });
   // 한 손가락 밀기가 뒤 화면을 움직이면 바로 다음 누르기가 무시되므로 막는다. 두 손가락 확대는 그대로
-  dlg.addEventListener("touchmove", (e) => { if (e.touches.length === 1 && e.cancelable && !(visualViewport?.scale > 1)) e.preventDefault(); }, { passive: false });
+  dlg.addEventListener("touchmove", (e) => { if (e.touches.length === 1 && e.cancelable && !zoomed() && !listed()) e.preventDefault(); }, { passive: false });
   dlg.addEventListener("touchend", (e) => { if (x0 == null) return; const d = at(e) - x0; x0 = null; if (Math.abs(d) > 50) { if (e.cancelable) e.preventDefault(); go(i + (d < 0 ? 1 : -1)); } });
-  const root = document.documentElement, onFull = () => { if (!document.fullscreenElement) dlg.close(); };
-  dlg.addEventListener("close", () => { document.removeEventListener("fullscreenchange", onFull); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); dlg.remove(); });
-  go(start); document.body.append(dlg);
-  // 전체 화면을 먼저 켜야 창이 그 위에 뜬다. 지원하지 않으면 창만 화면을 채운다
-  Promise.resolve(root.requestFullscreen?.()).then(() => { if (document.fullscreenElement) document.addEventListener("fullscreenchange", onFull); }, () => {}).finally(() => dlg.showModal());
+  const flip = () => { const n = i; requestAnimationFrame(() => go(n)); };
+  portrait.addEventListener("change", flip);
+  dlg.addEventListener("close", () => { portrait.removeEventListener("change", flip); dlg.remove(); });
+  document.body.append(dlg); dlg.showModal(); go(start);
 }
 
-/* ── 단어 사전: 첫 장 오른쪽 위에 아이콘 두 개. 마우스를 올리거나 2초 동안 조작이 없으면 강조 ── */
+/* ── 단어 사전 미리보기: 보이면 1초에 한 장씩 세 번 넘긴 뒤, 손가락이 미는 모션을 반복한다.
+      직접 넘기면 둘 다 멈춘다. 오른쪽 위 아이콘은 마우스를 올리거나 2초 동안 조작이 없으면 강조 ── */
 function dictionary({ pdf, slides }, title) {
   const down = pdf && h("a", { href: pdf, download: `${title}.pdf`, title: "PDF 다운로드", ariaLabel: "PDF 다운로드", innerHTML: icon("M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14") });
   if (!slides.length) return h("div", { className: "dict" }, h("a", { className: "line", href: pdf, download: `${title}.pdf`, textContent: "PDF 다운로드" }));
-  const open = () => openSlides(slides, title);
-  const root = h("div", { className: "dict" },
-    h("button", { type: "button", className: "cover", ariaLabel: "슬라이드 크게 보기", onclick: open }, h("img", { src: slides[0], alt: "" })),
+  let i = 0, drag = null, dragged = false, touched = false, auto, wheelAt = 0;
+  const open = () => { stopHint(); openSlides(slides, title, i); };
+  const strip = h("span", { className: "strip" }, ...slides.map(() => h("img", { alt: "", draggable: false })));
+  const hand = h("span", { className: "hand", innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12.6V4.7a1.7 1.7 0 0 1 3.4 0v5.6l5.3 1.1a2.6 2.6 0 0 1 2 3l-.7 4a3.6 3.6 0 0 1-3.5 3h-3.6a4 4 0 0 1-3.2-1.6l-4.1-5.5a1.6 1.6 0 0 1 2.4-2.1L9 14z"/></svg>` });
+  const cover = h("button", { type: "button", className: "cover", ariaLabel: "슬라이드 크게 보기", onclick: () => { if (!dragged) open(); } }, strip, hand);
+  const root = h("div", { className: "dict" }, cover,
     h("div", { className: "acts" }, down || null, h("button", { type: "button", title: "슬라이드 크게 보기", ariaLabel: "슬라이드 크게 보기", onclick: open, innerHTML: icon("M14.5 4H20v5.5M20 4l-6.5 6.5M9.5 20H4v-5.5M4 20l6.5-6.5") })));
+
+  const place = (dx = 0) => { strip.style.transform = `translateX(calc(${-100 * i}% + ${dx}px))`; };
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n)); place();
+    for (let k = i - 1; k <= i + 2; k++) if (slides[k] && !strip.children[k].src) strip.children[k].src = slides[k];
+  };
+  const stopHint = () => { touched = true; clearTimeout(auto); root.classList.remove("playing", "hint"); };
+  show(0);
+
+  const turns = calm ? 0 : Math.min(3, slides.length - 1);
+  const play = () => { auto = setTimeout(() => { show(i + 1); if (i < turns) play(); else auto = setTimeout(() => { root.classList.remove("playing"); root.classList.add("hint"); }, 900); }, 1000); };
+  const seen = new IntersectionObserver(([e]) => {
+    if (touched || slides.length < 2) { seen.disconnect(); return; }
+    clearTimeout(auto);
+    if (!e.isIntersecting) return;
+    if (i < turns) { root.classList.add("playing"); play(); } else { root.classList.remove("playing"); root.classList.add("hint"); }
+  }, { threshold: .7 });
+  seen.observe(cover);
+
+  cover.addEventListener("pointerdown", (e) => { if (e.button) return; dragged = false; drag = { x: e.clientX, id: e.pointerId, w: cover.clientWidth }; });
+  cover.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = e.clientX - drag.x;
+    if (!dragged) { if (Math.abs(d) < 6) return; dragged = true; stopHint(); cover.setPointerCapture(drag.id); strip.classList.add("drag"); }
+    place((!i && d > 0) || (i === slides.length - 1 && d < 0) ? d * .25 : d); // 양 끝에서는 뻑뻑하게
+  });
+  const drop = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = e.clientX - drag.x, w = drag.w; drag = null; strip.classList.remove("drag");
+    if (dragged) show(e.type === "pointerup" && Math.abs(d) > Math.min(60, w * .15) ? i - Math.sign(d) : i);
+  };
+  cover.addEventListener("pointerup", drop); cover.addEventListener("pointercancel", drop);
+  cover.addEventListener("wheel", (e) => {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    const fresh = e.timeStamp - wheelAt > 150; wheelAt = e.timeStamp;
+    if (fresh) { stopHint(); show(i + Math.sign(e.deltaX)); }
+  }, { passive: false });
+  cover.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); dragged = false; stopHint(); show(i + d); } if (e.key === "Enter" || e.key === " ") dragged = false; });
+
   let timer; const stop = new AbortController();
   const wait = () => {
     clearTimeout(timer); root.classList.remove("idle");
-    if (root.isConnected === false && wait.on) { stop.abort(); return; }
+    if (root.isConnected === false && wait.on) { clearTimeout(auto); seen.disconnect(); stop.abort(); return; }
     wait.on = root.isConnected; timer = setTimeout(() => root.classList.add("idle"), 2000);
   };
   for (const ev of ["pointermove", "pointerdown", "keydown", "wheel", "touchstart", "touchmove", "scroll"]) document.addEventListener(ev, wait, { passive: true, capture: true, signal: stop.signal });
