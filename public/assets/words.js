@@ -22,15 +22,16 @@
   let q = sp.get("q") || "", open = sp.get("cat") || "", sheets = [], EPS = [];
 
   // 같은 분류에 같은 단어가 여러 편이면 한 줄로 묶고 썸네일을 나란히 둔다
+  const css = (w) => w.replace(/^([a-z-]+)\s*:\s+(?=[a-z\d])/, "$1: "); // 'text-wrap : balance' → 'text-wrap: balance'
   function group({ eps, words }) {
     const by = new Map(CATS.map(([c]) => [c, new Map()]));
-    for (const [e, word, mean] of words) {
-      const M = by.get(eps[e].cat) || by.get("기타"), m = word.match(/^(.*?)\s*\(([^()]+)\)$/), k = norm(m && m[1] ? m[1] : word);
+    for (const [e, raw, mean] of words) {
+      const word = css(raw), M = by.get(eps[e].cat) || by.get("기타"), m = word.match(/^(.*?)\s*\(([^()]+)\)$/), k = norm(m && m[1] ? m[1] : word);
       if (!M.has(k)) M.set(k, { w: m && m[1] ? m[1] : word, en: m && m[1] ? m[2] : "", of: [] });
       M.get(k).of.push({ e, mean: String(mean).split("^").map((s) => s.trim()).filter(Boolean) });
     }
     return CATS.map(([cat, color, dark], i) => {
-      const L = [...by.get(cat).values()].map((r) => ({ ...r, ini: initial(r.w), key: bare(r.w), hay: norm([r.w, r.en, ...r.of.flatMap((o) => [...o.mean, eps[o.e].name])].join(" ")) }));
+      const L = [...by.get(cat).values()].map((r) => ({ ...r, ini: initial(r.w), key: bare(r.w).replace(/(\d),(?=\d)/g, "$1"), hay: norm([r.w, r.en, ...r.of.flatMap((o) => [...o.mean, eps[o.e].name])].join(" ")) }));
       L.sort((a, b) => rank(a.ini) - rank(b.ini) || coll.compare(a.key, b.key));
       return { cat, color, dark, tilt: TILT[i], L };
     });
@@ -77,6 +78,7 @@
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   function toggle(s) {
     if (q || !s.L.length) return;
+    arm(null); block = s.cat === open ? s : null;
     const was = open, old = sheets.find((x) => x.cat === was), y0 = s.el.offsetTop;
     const from = s.rows.offsetHeight;
     open = was === s.cat ? "" : s.cat;
@@ -86,6 +88,15 @@
       if (!still.matches) s.rows.animate([{ height: from + "px" }, { height: Math.min(s.rows.offsetHeight, innerHeight) + "px" }], { duration: 480, easing: "cubic-bezier(.2,.7,.2,1)" });
       scrollTo({ top: s.el.offsetTop, behavior: still.matches ? "auto" : "smooth" });
     } else if (scrollY > s.el.offsetTop) scrollTo({ top: s.el.offsetTop - 80, behavior: "instant" });
+  }
+
+  /* 접힌 종이에 마우스를 3초 올려 두면 펼친다. 화면을 넘기는 중이면 다시 센다 */
+  let wait = null, timer, block = null; // block: 방금 접은 종이는 마우스가 나갔다 와야 다시 센다
+  function arm(s) {
+    clearTimeout(timer); wait?.el.classList.remove("wait"); wait = null;
+    if (!s || q || s === block || !s.L.length || s.cat === open) return;
+    wait = s; void s.el.offsetWidth; s.el.classList.add("wait");
+    timer = setTimeout(() => { arm(null); toggle(s); }, 3000);
   }
 
   /* 뜻 전체 보기: 마우스를 올리거나, 키보드로 옮기거나, 휴대폰에서 누르면 */
@@ -128,18 +139,24 @@
     if (e.target.closest("h2") || !s.el.classList.contains("open")) return toggle(s);
     const d = e.target.closest(".row"); if (d) d === cur && !matchMedia("(hover: hover)").matches ? hide() : show(d);
   });
-  main.addEventListener("pointerover", (e) => { if (e.pointerType !== "mouse") return; const c = e.target.closest(".w, .m"), a = e.target.closest(".eps a"); c ? show(c.parentElement) : a ? cover(a) : hide(); });
-  main.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
+  main.addEventListener("pointerover", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const s = sheets.find((x) => x.el === e.target.closest(".sheet"));
+    if (s !== block) block = null;
+    if (s !== wait) arm(s);
+    const c = e.target.closest(".w, .m"), a = e.target.closest(".eps a"); c ? show(c.parentElement) : a ? cover(a) : hide();
+  });
+  main.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { hide(); arm(null); block = null; } });
   main.addEventListener("focusin", (e) => { if (e.target.matches(".w:focus-visible")) show(e.target.parentElement); });
   main.addEventListener("focusout", hide);
-  addEventListener("scroll", hide, { passive: true });
+  addEventListener("scroll", () => { hide(); if (wait) arm(wait); }, { passive: true });
   addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
 
   fetch(root.dataset.src).then((r) => { if (!r.ok) throw 0; return r.json(); }).then((data) => {
     EPS = data.eps;
     sheets = group(data).map((s) => {
       s.keep = data.all;
-      s.el = el("section", "sheet" + (s.dark ? " dark" : ""), `<h2><button type="button">${esc(s.cat)}<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M11 2v18M2 11h18"/></svg></button></h2><div class="rows"></div>`);
+      s.el = el("section", "sheet" + (s.dark ? " dark" : ""), `<h2><button type="button">${esc(s.cat)}<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path class="plus" d="M18 9v18M9 18h18"/><circle class="ring" cx="18" cy="18" r="17" pathLength="100"/></svg></button></h2><div class="rows"></div>`);
       s.el.style.setProperty("--c", `var(--${s.color})`); s.el.style.setProperty("--tilt", s.tilt + "deg");
       s.btn = s.el.querySelector("button"); s.rows = s.el.querySelector(".rows");
       return s;
