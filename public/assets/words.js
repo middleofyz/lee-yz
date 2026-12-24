@@ -7,7 +7,8 @@
     ["디자인", "yellow"], ["사진·영상", "blue-light"], ["글쓰기", "red-light"], ["마케팅", "orange"], ["판매", "green"], ["회사 업무", "gray-light"],
     ["돈·계약", "green-light"], ["취업·공부", "purple-light"], ["AI·개발", "blue", 1], ["일상생활", "orange-light"], ["기타", "gray-soft"],
   ];
-  const TILT = [-.55, .5, -.35, .6, -.6, .35, -.5, .55, -.4, .5, -.45]; // 도
+  const ALL = "종합", HUE = new Map(CATS.map(([c, h]) => [c, h])); // 맨 위 검정 종이: 모든 분류의 단어. 검색 결과도 여기에 나온다
+  const TILT = [.45, -.55, .5, -.35, .6, -.6, .35, -.5, .55, -.4, .5, -.45]; // 도
   const PEEK = 8; // 접힌 종이에 미리 그려 두는 줄 수
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = (s) => String(s || "").toLowerCase().normalize("NFC").replace(/\s+/g, "");
@@ -24,13 +25,16 @@
   // 같은 분류에 같은 단어가 여러 편이면 한 줄로 묶고 썸네일을 나란히 둔다
   const css = (w) => w.replace(/^([a-z-]+)\s*:\s+(?=[a-z\d])/, "$1: "); // 'text-wrap : balance' → 'text-wrap: balance'
   function group({ eps, words }) {
-    const by = new Map(CATS.map(([c]) => [c, new Map()]));
+    const by = new Map([ALL, ...HUE.keys()].map((c) => [c, new Map()]));
     for (const [e, raw, mean] of words) {
-      const word = css(raw), M = by.get(eps[e].cat) || by.get("기타"), m = word.match(/^(.*?)\s*\(([^()]+)\)$/), k = norm(m && m[1] ? m[1] : word);
-      if (!M.has(k)) M.set(k, { w: m && m[1] ? m[1] : word, en: m && m[1] ? m[2] : "", of: [] });
-      M.get(k).of.push({ e, mean: String(mean).split("^").map((s) => s.trim()).filter(Boolean) });
+      const word = css(raw), m = word.match(/^(.*?)\s*\(([^()]+)\)$/), k = norm(m && m[1] ? m[1] : word);
+      for (const c of [ALL, HUE.has(eps[e].cat) ? eps[e].cat : "기타"]) {
+        const M = by.get(c);
+        if (!M.has(k)) M.set(k, { w: m && m[1] ? m[1] : word, en: m && m[1] ? m[2] : "", of: [] });
+        M.get(k).of.push({ e, mean: String(mean).split("^").map((s) => s.trim()).filter(Boolean) });
+      }
     }
-    return CATS.map(([cat, color, dark], i) => {
+    return [[ALL, "ink", 1], ...CATS].map(([cat, color, dark], i) => {
       const L = [...by.get(cat).values()].map((r) => ({ ...r, ini: initial(r.w), key: bare(r.w).replace(/(\d),(?=\d)/g, "$1"), hay: norm([r.w, r.en, ...r.of.flatMap((o) => [...o.mean, eps[o.e].name])].join(" ")) }));
       L.sort((a, b) => rank(a.ini) - rank(b.ini) || coll.compare(a.key, b.key));
       return { cat, color, dark, tilt: TILT[i], L };
@@ -43,7 +47,7 @@
       <span class="ini">${prev?.ini === r.ini ? "" : r.ini}</span>
       <span class="w" tabindex="0">${hl(r.w)}${r.en ? `<small>${hl(r.en)}</small>` : ""}</span>
       <span class="m">${hl(r.of[0].mean.map((m) => /[.?!]"?$/.test(m) ? m : m + ".").join(" "))}</span>
-      <span class="eps">${r.of.map(({ e }) => { const p = EPS[e]; return `<a href="${esc(p.href)}" data-e="${e}" aria-label="${esc(p.name)}"${/^https?:/.test(p.href) ? ` target="_blank" rel="noopener"` : ""}><img src="${esc(p.cover)}" alt="" width="64" height="36" loading="lazy"></a>`; }).join("")}</span>`);
+      <span class="eps">${r.of.map(({ e }) => { const p = EPS[e]; return `<a href="${esc(p.href)}" data-e="${e}" style="--h:var(--${HUE.get(p.cat) || HUE.get("기타")})" aria-label="${esc(p.name)}"${/^https?:/.test(p.href) ? ` target="_blank" rel="noopener"` : ""}><img src="${esc(p.cover)}" alt="" width="64" height="36" loading="lazy"></a>`; }).join("")}</span>`);
     d.data = r;
     return d;
   }
@@ -57,9 +61,9 @@
   function draw() {
     let any = 0;
     for (const s of sheets) {
-      const on = q ? true : s.cat === open;
+      const on = q ? s.cat === ALL : s.cat === open;
       fill(s, on);
-      s.el.hidden = q ? !s.hit : !s.L.length && !s.keep;
+      s.el.hidden = q ? !on || !s.hit : !s.L.length && !s.keep;
       s.el.classList.toggle("open", on && s.hit > 0);
       s.el.classList.toggle("none", !s.L.length);
       s.btn.setAttribute("aria-expanded", on);
@@ -156,7 +160,7 @@
     EPS = data.eps;
     sheets = group(data).map((s) => {
       s.keep = data.all;
-      s.el = el("section", "sheet" + (s.dark ? " dark" : ""), `<h2><button type="button">${esc(s.cat)}<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path class="plus" d="M18 9v18M9 18h18"/><circle class="ring" cx="18" cy="18" r="17" pathLength="100"/></svg></button></h2><div class="rows"></div>`);
+      s.el = el("section", "sheet" + (s.dark ? " dark" : "") + (s.cat === ALL ? " total" : ""), `<h2><button type="button">${esc(s.cat)}<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path class="plus" d="M18 9v18M9 18h18"/><circle class="ring" cx="18" cy="18" r="17" pathLength="100"/></svg></button></h2><div class="rows"></div>`);
       s.el.style.setProperty("--c", `var(--${s.color})`); s.el.style.setProperty("--tilt", s.tilt + "deg");
       s.btn = s.el.querySelector("button"); s.rows = s.el.querySelector(".rows");
       return s;

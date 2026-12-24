@@ -37,6 +37,9 @@ body.words { overflow-x: clip; background: var(--bg); }
 .row .eps a { display: block; width: 68px; height: 38px; background: rgba(10,10,10,.08); overflow: hidden; outline: 2px solid transparent; outline-offset: 1px; }
 .row .eps a:is(:hover, :focus-visible) { outline-color: currentColor; }
 .row .eps img { width: 100%; height: 100%; object-fit: cover; }
+/* 종합 종이: 썸네일 왼쪽의 색 띠가 분류를 나타낸다 */
+.total .row .eps { gap: 14px; } .total .row .eps a { box-shadow: -6px 0 0 var(--h); }
+.sheet.open .row { content-visibility: auto; contain-intrinsic-size: auto 45px; }
 .row.on { box-shadow: inset 0 0 0 100vmax var(--rule); }
 .sheet mark { background: var(--ink); color: #fff; }
 .sheet.dark mark { background: #fff; color: var(--ink); }
