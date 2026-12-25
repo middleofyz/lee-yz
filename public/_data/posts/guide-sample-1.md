@@ -3,7 +3,7 @@ kind: info
 title: 씰짱백과 여백편
 publishAt: 2026-12-11T00:00:00+09:00
 tags: [씰짱백과]
-cover: assets/posts/guide-sample-1/cover.jpg
+cover: assets/posts/guide-sample-1/cover.webp
 excerpt: 추천 목록 확인용 예시
 unlisted: true
 ---

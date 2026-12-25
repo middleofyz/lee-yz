@@ -8,7 +8,7 @@
     { color: "blue", text: "BX 디자이너", gap: 35, tip: 24, end: 1172, small: .775, tilt: .5 },
     { color: "red", text: "브랜드에 인덱스를 꽂는", gap: 28, tip: 30, end: 1262, small: .885, tilt: -.6 },
   ];
-  const CW = 360, CH = 400, STAND = 372, EDGE = 8, FOOT = 6, SHEET = "assets/crew/crew.webp?v=7";
+  const CW = 360, CH = 400, STAND = 372, EDGE = 8, FOOT = 6, SHEET = "assets/crew/crew.webp?v=8";
   const ROW = { R: 0, B: 1, Y: 2, W: 3 };
   const COLS = 14, F = { stand: 0, step: 1, pass: 2, push: 3, push2: 4, up: 5, hit: 6, point: 3, wave: 5, kick: 7, arms: 8, fixA: 9, fixB: 10, rest: 11, rollA: 12, rollB: 13 };
   const SIZE = .8;                          // 미니어처 크기
@@ -61,7 +61,7 @@
     const zr = pad + (z - l) * q, from = TABS.map((t) => zr + (slim ? 9 + t.tip * .1 : t.gap * s)), tips = TABS.map((t, i) => slim ? from[i] + 20 + t.tip * .1 : info + t.tip * s), ends = TABS.map((t) => slim ? t.small * W : t.end * s);
     M = { W, H, s, y, yt, pitch, h, from, ends, l, z, q, go: pad - l, at: letters.map((c) => h1.offsetLeft + c.offsetLeft - l), k: Math.max(97 * Math.min(s, H / 325), 44) * SIZE / STAND };
     letters.forEach((c) => { c.style.transformOrigin = `0 ${y - h1.offsetTop - c.offsetTop}px`; });
-    tabs.forEach((t, i) => { t.el.style.cssText = `width:${ends[i] - from[i]}px;height:${h}px;top:${yt - pitch * i - h}px;font-size:${slim ? font : h * .46}px;line-height:${h}px`; t.film.style.width = `${tips[i] - from[i]}px`; t.tip.style.cssText = `border-radius:0 ${h * .16}px ${h * .16}px 0;padding-left:${h * .3}px`; });
+    tabs.forEach((t, i) => { t.el.style.cssText = `width:${ends[i] - from[i]}px;height:${h}px;top:${yt - pitch * i - h}px;font-size:${slim ? font : h * .46}px;line-height:${h}px`; t.el.was = null; t.film.style.width = `${tips[i] - from[i]}px`; t.tip.style.cssText = `border-radius:0 ${h * .16}px ${h * .16}px 0;padding-left:${h * .3}px`; });
     if (rig) {
       const g = 6 * s, R = W + 60 * s, d1 = yt - pitch, d2 = yt - pitch * 2, a = ends[1] + g, b = ends[2] + g, w = Math.max(1.4, 3 * s);
       const col = (x0, x1, t, u) => `M${x0} ${u}V${t}M${x1} ${u}V${t}`, x = (x0, x1, t, u) => `M${x0} ${u}L${x1} ${t}M${x0} ${t}L${x1} ${u}`;
@@ -80,7 +80,11 @@
   }
   const kOf = (a) => a.floor ? M.fk : M.k;
   const off = (a, cells) => cells * kOf(a) / M.s;   // 그림 칸 px → u
+  // 바뀐 값만 화면에 쓴다
+  const put = (el, v) => { if (el.was !== v) { el.was = v; el.style.transform = v; } };
+  const keys = new WeakMap();
   const cell = (st, f, who, k) => {
+    const key = f + who + k; if (keys.get(st) === key) return; keys.set(st, key);
     st.width = `${CW * k}px`; st.height = `${CH * k}px`;
     st.backgroundPosition = `${F[f] / (COLS - 1) * 100}% ${ROW[who] / 3 * 100}%`;
   };
@@ -91,7 +95,7 @@
     const top = (a.floor ? 0 : (a.low ? M.yt : M.y) - a.lv * M.pitch - CH * k) + FOOT * k;
     const y = top - (a.f === "pass" ? 5 * k : 0) - a.up * k + lift(a);
     cell(a.el.style, a.f, a.who, k);
-    a.el.style.transform = `translate(${left}px,${y}px)${a.right ? " scaleX(-1)" : ""}${a.sq ? ` scale(${1 + a.sq * .5},${1 - a.sq})` : ""}`;
+    put(a.el, `translate(${left}px,${y}px)${a.tilt ? ` rotate(${a.tilt}deg)` : ""}${a.right ? " scaleX(-1)" : ""}${a.sq ? ` scale(${1 + a.sq * .5},${1 - a.sq})` : ""}`);
     if (a.head !== head) { a.head = head; a.grip.style.left = `${(head - 85 + (touch ? 20 : 0)) / CW * 100}%`; }
   }
 
@@ -105,12 +109,11 @@
     let moved = false;
     a.el.style.opacity = 0; document.documentElement.classList.add("holding");
     try { a.grip.setPointerCapture(e.pointerId); } catch {}
-    const paintHeld = () => {
-      const n = Math.floor(h.t * 9) % 4;
-      cell(el.style, n % 2 ? "arms" : "kick", a.who, k);
-      el.style.transformOrigin = `50% ${28 / CH * 100}%`;
-      el.style.transform = `translate(${h.x - CW / 2 * k}px,${h.y - 28 * k}px) rotate(${h.ang + 5 * Math.sin(h.t * 21)}deg)${n > 1 ? " scaleX(-1)" : ""}`;
-    };
+    el.style.transformOrigin = `50% ${28 / CH * 100}%`;
+    h.el = el; h.k = k;
+    h.show = (f, flip, ang) => { cell(el.style, f, a.who, k); put(el, `translate(${h.x - CW / 2 * k}px,${h.y - 28 * k}px) rotate(${ang}deg)${flip ? " scaleX(-1)" : ""}`); };
+    h.home = () => { const b = a.el.getBoundingClientRect(); return { x: b.left + (a.right ? CW - a.head : a.head) * k, y: b.top + 28 * k }; };
+    const paintHeld = h.flail = () => { const n = Math.floor(h.t * 9) % 4; h.show(n % 2 ? "arms" : "kick", n > 1, h.ang + 5 * Math.sin(h.t * 21)); };
     const swing = (dt) => {
       const px = h.x, q = 1 - Math.exp(-dt * 26);
       h.t += dt; h.x += (h.tx - h.x) * q; h.y += (h.ty - h.y) * q;
@@ -125,22 +128,83 @@
       for (const [t, f] of [["pointermove", move], ["pointerup", drop], ["pointercancel", drop]]) removeEventListener(t, f);
       document.documentElement.classList.remove("holding");
       jobs.delete(swing);
-      const x0 = h.x, y0 = h.y, a0 = h.ang, far = Math.hypot(x0 - box.left, y0 - box.top);
-      await run(clamp(.3, far / 1300, .75), (q, dt) => {     // 원래 자리로 포물선을 그리며 돌아간다
-        const b = a.el.getBoundingClientRect(), w = ease(q);
-        h.t += dt; h.ang = a0 * (1 - w);
-        h.x = x0 + (b.left + (a.right ? CW - a.head : a.head) * k - x0) * w;
-        h.y = y0 + (b.top + 28 * k - y0) * w - Math.sin(Math.PI * q) * Math.min(120, far * .25);
-        paintHeld();
-      }, "air");
+      await BACK[way(h, a)](h, a);
       el.remove(); a.el.style.opacity = "";
       await run(.45, (q) => { a.sq = .22 * Math.cos(q * 14) * (1 - q) ** 2; }, "air");
-      a.sq = 0; held = null;
+      a.sq = 0;
+      const under = !moved && ev.type === "pointerup" && (a.grip.style.pointerEvents = "none", document.elementFromPoint(sx, sy)?.closest(".card, button, a"));
+      a.grip.style.pointerEvents = "";
+      if (!moved && !under) { const u = a.up; await run(.5, (q) => { a.up = u + 90 * Math.sin(Math.PI * q); }, "air"); a.up = u; } // 콕 누르면 폴짝
+      held = null;
       // 끌지 않고 누르기만 했으면 뒤에 가려진 것이 눌린다
-      if (!moved && ev.type === "pointerup") { a.grip.style.pointerEvents = "none"; document.elementFromPoint(sx, sy)?.closest(".card, button, a")?.click(); a.grip.style.pointerEvents = ""; }
+      under?.click?.();
     };
     for (const [t, f] of [["pointermove", move], ["pointerup", drop], ["pointercancel", drop]]) addEventListener(t, f);
   }
+
+  /* ── 놓았을 때 자리로 돌아가는 방법 ── */
+  let lastWay = "";
+  function way(h, a) {
+    const to = h.home(), far = Math.hypot(h.x - to.x, h.y - to.y);
+    if (far < 30) return "arc";
+    const list = ["arc", "roll"];
+    if (far > 160) list.push("crane");
+    if (to.y - h.y > 150) list.push("glide", "glide");
+    if (a.floor && !a.up && to.y - h.y > 60) list.push("fall", "fall");
+    const pick = list.filter((w) => w !== lastWay);
+    return lastWay = pick[Math.floor(Math.random() * pick.length)];
+  }
+  const toss = (h, sec, high, spin = 0) => {
+    const x0 = h.x, y0 = h.y, a0 = h.ang;
+    return run(sec, (q, dt) => {
+      const b = h.home(), w = ease(q);
+      h.t += dt; h.x = x0 + (b.x - x0) * w; h.y = y0 + (b.y - y0) * w - Math.sin(Math.PI * q) * high;
+      if (spin) h.show("arms", false, a0 * (1 - w) + spin * w); else { h.ang = a0 * (1 - w); h.flail(); }
+    }, "air");
+  };
+  const gap = (h) => { const b = h.home(); return Math.hypot(h.x - b.x, h.y - b.y); };
+  const BACK = {
+    arc: (h) => toss(h, clamp(.3, gap(h) / 1300, .75), Math.min(120, gap(h) * .25)),
+    // 공중제비
+    roll: (h) => toss(h, clamp(.55, gap(h) / 900, 1), 130, h.home().x < h.x ? -720 : 720),
+    // 필름 인덱스를 낙하산처럼 잡고 살랑살랑 내려온다
+    async glide(h, a) {
+      const x0 = h.x, y0 = h.y, a0 = h.ang, top = canopy(h.el, a);
+      await run(clamp(1.3, gap(h) / 330, 2.6), (q) => {
+        const b = h.home(), w = ease(q), s = Math.sin(q * Math.PI * 4) * (1 - q);
+        h.x = x0 + (b.x - x0) * w + s * 34; h.y = y0 + (b.y - y0) * (q * .6 + w * .4);
+        h.show(a.who === "Y" ? "rest" : "arms", false, a0 * Math.max(0, 1 - q * 5) + s * 13);
+      }, "air");
+      top.remove();
+    },
+    // 바닥으로 떨어져 한 번 튀고, 뛰어서 돌아간다
+    async fall(h) {
+      const y0 = h.y, a0 = h.ang, y1 = h.home().y, sec = Math.sqrt(2 * (y1 - y0) / 2600);
+      await run(sec, (q, dt) => { h.t += dt; h.y = y0 + (y1 - y0) * q * q; h.ang = a0 * (1 - q); h.flail(); }, "air");
+      await run(.32, (q) => { h.y = y1 - 34 * Math.sin(Math.PI * q); h.show("arms", false, 0); }, "air");
+      await run(.35, () => h.show("stand", false, 0), "air");
+      const x0 = h.x, d = h.home().x - x0;
+      await run(Math.max(.05, Math.abs(d) / 420), (q) => { h.x = x0 + (h.home().x - x0) * q; h.show(Math.floor(Math.abs(d) * q / 26) % 2 ? "pass" : "step", d > 0, 0); }, "air");
+    },
+    // 크레인 고리가 내려와 들어 옮긴다
+    async crane(h) {
+      const rope = div("hook", air), a0 = h.ang, x0 = h.x, y0 = h.y, up = Math.min(y0, Math.max(70, Math.min(y0, h.home().y) - 70));
+      const line = (y) => { rope.style.transform = `translate(${h.x}px,${y}px)`; };
+      await run(.4, (q, dt) => { h.t += dt; h.ang = a0 * (1 - q); h.flail(); line(y0 * ease(q)); }, "air");
+      await run(.35, (q) => { h.y = y0 + (up - y0) * ease(q); h.show("arms", false, 0); line(h.y); }, "air");
+      let px = h.x;
+      await run(clamp(.4, Math.abs(h.home().x - x0) / 620, 1.5), (q, dt) => {
+        h.x = x0 + (h.home().x - x0) * ease(q);
+        const to = clamp(-24, dt ? (h.x - px) / dt * .035 : 0, 24); px = h.x; h.ang += (to - h.ang) * Math.min(1, dt * 7);
+        h.show("arms", false, h.ang); line(h.y);
+      }, "air");
+      const y2 = h.y, a2 = h.ang;
+      await run(.45, (q) => { const b = h.home(); h.x = b.x; h.y = y2 + (b.y - y2) * ease(q); h.show("arms", false, a2 * (1 - q)); line(h.y); }, "air");
+      const y3 = h.y; run(.45, (q) => line(y3 * (1 - q * q) - 20 * q), "air").then(() => rope.remove());
+    },
+  };
+  // 머리 위로 든 필름 인덱스
+  const canopy = (el, a) => div(`canopy ix-${{ R: "yellow", B: "red", Y: "blue", W: "yellow" }[a.who]}`, el);
 
   /* ── 시간 ── */
   // who: 이 동작의 주인. 잡혀 있는 동안 주인의 동작이 멈춘다. 꽂는 순서 중에는 제목 쪽 전체가 함께 멈춘다
@@ -172,12 +236,14 @@
     paint();
     wake();
   }
-  function wake() { if (!raf && (seen || held) && jobs.size) raf = requestAnimationFrame(tick); }
+  // 글 화면이 전체를 덮는 휴대폰에서는 뒤에서 움직이지 않는다
+  const covered = () => innerWidth <= 800 && document.body.classList.contains("split");
+  function wake() { if (!raf && (seen || held) && jobs.size && !covered()) raf = requestAnimationFrame(tick); }
   const shrink = () => 1 + (M.q - 1) * p;
   function titleX(i) { return p * M.go - v * 14 * M.s * i / 5; }
   function paint() {
-    letters.forEach((c, i) => { c.style.transform = `translate(${titleX(i) + M.at[i] * (shrink() - 1)}px,${-hop * 5 * M.s * (1 + i % 2)}px) rotate(${-v * (1 + i * 1.2)}deg) scale(${shrink()})`; });
-    tabs.forEach((t, i) => { t.el.style.transform = `translateX(${M.from[i] + (t.x - t.hit) * M.s}px) rotate(${t.ang}deg)`; });
+    letters.forEach((c, i) => { put(c, `translate(${titleX(i) + M.at[i] * (shrink() - 1)}px,${-hop * 5 * M.s * (1 + i % 2)}px) rotate(${-v * (1 + i * 1.2)}deg) scale(${shrink()})`); });
+    tabs.forEach((t, i) => { put(t.el, `translateX(${M.from[i] + (t.x - t.hit) * M.s}px) rotate(${t.ang.toFixed(2)}deg)`); });
     if (rig) rig.style.transform = `translateX(${rigX * M.s}px)`;
     actors.forEach(draw);
   }
@@ -335,20 +401,62 @@
     const gap = off(a, a.who === "Y" ? 198 : 137);
     await walk(a, right ? 1440 - gap : gap, speed);
     a.right = right; a.x = right ? 1440 : 0;
+    await fix(a, right);
+    a.f = "stand"; a.right = false; a.x = right ? 1440 - gap : gap;
+    await run(.4, null, a);
+    if (Math.random() < .6) await rest(a);
+  }
+  async function fix(a, right) {
     if (a.who === "Y") await hammer(a, 4, null);
     else if (a.who === "B") for (let n = 0; n < 6; n++) { a.f = n % 2 ? "fixB" : "fixA"; await run(n % 2 ? .3 : .22, null, a); }
     else {
       const bar = div("paint ix-red", floor);
       if (right) bar.style.left = "auto", bar.style.right = 0;
+      bar.style.bottom = `${a.up * M.fk}px`;
       for (let n = 0; n < 5; n++) {
         a.f = n % 2 ? "fixB" : "fixA";
         await run(.42, (q) => { bar.style.transform = `scaleY(${Math.min(1, (n + q) / 3)})`; }, a);
       }
       run(2.5, (q) => { bar.style.opacity = q < .6 ? 1 : (1 - q) / .4; }, a).then(() => bar.remove());
     }
-    a.f = "stand"; a.right = false; a.x = right ? 1440 - gap : gap;
-    await run(.4, null, a);
-    if (Math.random() < .6) await rest(a);
+  }
+  // 벽을 짚고 올라가 높은 곳을 고친 뒤, 미끄러지거나 뛰어내리거나 필름을 타고 내려온다
+  async function climb(a, right, speed) {
+    const k = M.fk, edge = right ? 1440 : 0, side = right ? -1 : 1, high = clamp(150, innerHeight * rand(.3, .62), 620);
+    await walk(a, edge + side * off(a, 82), speed);
+    a.right = right; a.x = edge;
+    await run(high / 105, (q) => { a.up = high * q / k; a.f = Math.floor(high * q / 22) % 2 ? "push2" : "push"; }, a);
+    await fix(a, right);
+    const up = a.up, r = Math.random();
+    if (r < .3) { a.f = "push"; await run(high / 620 + .25, (q) => { a.up = up * (1 - q * q); }, a); a.x = edge + side * off(a, 82); }
+    else {
+      const x0 = edge + side * off(a, 110), far = side * (r < .75 ? rand(200, 420) : 170); a.to = x0 + far; a.right = false;
+      if (r < .75) {
+        const top = canopy(a.el, a); a.f = a.who === "Y" ? "rest" : "arms";
+        await run(high / 150, (q) => { const s = Math.sin(q * Math.PI * 4) * (1 - q); a.x = x0 + far * ease(q) + s * 16; a.up = up * (1 - q); a.tilt = s * 11; }, a);
+        top.remove(); a.tilt = 0;
+      } else { a.f = "kick"; await run(Math.sqrt(high / 1000) + .2, (q) => { a.x = x0 + far * q; a.up = up * (1 - q * q) + 260 * q * (1 - q); }, a); }
+    }
+    a.up = 0; a.f = "stand"; a.right = false;
+    await run(.4, (q) => { a.sq = .2 * Math.cos(q * 14) * (1 - q) ** 2; }, a); a.sq = 0;
+    if (Math.random() < .5) await rest(a);
+  }
+  // 블록을 화면 밖에서 밀고 들어와 잠깐 쉬었다가 반대쪽으로 밀고 나간다
+  async function haul(a, right, speed) {
+    const out = right ? 1440 : 0, dir = right ? -1 : 1, w = 170 * M.fk, brick = div(`brick ix-${{ R: "blue", B: "yellow", Y: "red" }[a.who]}`, floor);
+    brick.style.width = `${w}px`; brick.style.height = `${w * .56}px`;
+    const slide = () => put(brick, `translateX(${a.x * M.s - (right ? w : 0)}px)`);
+    const push = (from, to) => run(Math.abs(to - from) / speed, (q) => { const x = from + (to - from) * q; stride(a, Math.abs(x - a.x), "push", "push2"); a.x = x; slide(); }, a);
+    slide(); brick.style.visibility = "hidden";
+    await walk(a, out - dir * (off(a, 82) + w / M.s + 60), speed * 1.4);
+    // 미는 손이 블록에 닿는 쪽: 오른쪽에서 왼쪽으로 밀 때 블록은 손의 왼쪽
+    a.right = !right; a.x = out - dir * (w / M.s + 40); slide(); brick.style.visibility = "";
+    const mid = rand(480, 960); a.to = mid;
+    await push(a.x, mid);
+    a.right = false; a.x = mid - dir * off(a, 110); a.f = "stand"; await run(.3, null, a); await rest(a);
+    a.right = !right; a.x = mid;
+    await push(mid, 1440 - out + dir * (w / M.s + 20));
+    brick.remove(); a.right = false; a.f = "stand"; a.x -= dir * off(a, 82);
   }
   // 앉아서 한 잔, 땀 닦기, 만세
   const rest = (a) => a.who === "Y" ? cheer(a) : pose(a, "rest", a.who === "R" ? 3.2 : 1.6);
@@ -362,11 +470,13 @@
       const go = (x) => { a.to = x; return x; };
       await run(i * .5 + .01, null, a);
       await walk(a, go(1440 * ((i * 2 + 1) % n + .5) / n), sp);   // 서로 다른 구역에서 시작
-      for (;;) {
+      for (let n = 0; ; n++) {
         await run(rand(.8, 2.4), null, a);
-        const r = Math.random(), right = Math.random() < .5;
-        if (r < .4 && clear(right ? 1400 : 40)) { go(right ? 1400 : 40); await fixEdge(a, right, sp); }
-        else if (r < .55) await rest(a);
+        const r = !i && !n ? .3 : Math.random(), right = Math.random() < .5, side = right ? 1400 : 40;  // 첫 동작 하나는 벽 타기
+        if (r < .2 && clear(side)) { go(side); await fixEdge(a, right, sp); }
+        else if (r < .42 && clear(side)) { go(side); await climb(a, right, sp); }
+        else if (r < .52) await haul(a, right, sp);
+        else if (r < .64) await rest(a);
         else { let x, t = 0; do x = rand(80, 1360); while (++t < 12 && (!clear(x) || Math.abs(x - a.x) < 150)); await walk(a, go(x), sp); }
       }
     });
@@ -400,5 +510,6 @@
   new IntersectionObserver(([e]) => {
     seen = e.intersectionRatio > .1; floor?.classList.toggle("off", !seen); last = performance.now(); wake();
   }, { threshold: [0, .1, .2] }).observe(hero);
+  new MutationObserver(wake).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   init().catch(() => {});
 })();

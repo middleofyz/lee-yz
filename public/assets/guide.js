@@ -35,7 +35,7 @@ function cheer(root) {
   root.closest(".panel").append(el); setTimeout(() => el.remove(), 1000);
 }
 
-function quiz(list, { result, onResult, src, openPage }) {
+function quiz(list, { result, onResult, onPick, src, openPage }) {
   const root = h("div", { className: "quiz" });
   let right = 0, timer, cards = [];
   const make = (at) => {
@@ -56,6 +56,7 @@ function quiz(list, { result, onResult, src, openPage }) {
       note.className = `why ${ok ? "right" : "wrong"}`;
       note.replaceChildren(...(text ? [h("strong", { textContent: ok ? "정답 해설" : "오답 해설" }), h("p", { innerHTML: rich(text) })] : []));
       if (ok && q.page) note.append(h("button", { type: "button", className: "page", onclick: () => { clearTimeout(timer); openPage(q.page); } }, h("span", { textContent: `씰짱백과 PDF 파일의 ${q.page}페이지에서` }), h("span", { textContent: "→" })));
+      onPick?.(ok);
       if (first && ok) right++;
       first = false;
       if (!more && (!end || result)) card.append(more = button(end ? "결과 보기" : "다음 문제", "primary", end ? score : () => ask(at + 1)));
@@ -196,9 +197,9 @@ export function renderGuide(root, data, { slug, title, step, onStep, related = [
   const base = `assets/posts/${slug}/`, src = (u) => (/^(https?:)?\//.test(u) ? u : base + u);
   const slides = Array.from({ length: data.slides || 0 }, (_, n) => `${base}slides/${n + 1}.jpg`);
   const openPage = (n) => openSlides(slides, title, n - 1);
-  const steps = [];
+  const steps = []; let board;
   const add = (id, name, el) => steps.push({ id, name, el: h("section", { className: `step ${id}`, ariaLabel: name }, el) });
-  if (data.start?.length) add("start", "시작 전 퀴즈", quiz(data.start, { src, openPage }));
+  if (data.start?.length) add("start", "시작 전 퀴즈", quiz(data.start, { src, openPage, onPick: (ok) => board?.[ok ? "cheer" : "gasp"]() }));
   if (data.pdf || slides.length) add("dict", "씰짱백과", dictionary({ pdf: data.pdf && base + data.pdf, slides, fans: data.for }, title));
   if (data.try?.length) add("try", "실전 익히기", h("div", { className: "labs" }, ...data.try.map((t) => lab(t))));
   if (data.end?.length) add("end", "마무리 퀴즈", quiz(data.end, { result: true, onResult: (done) => finish(done), src, openPage }));
@@ -248,6 +249,11 @@ export function renderGuide(root, data, { slug, title, step, onStep, related = [
   };
 
   root.append(tabs, ...steps.map((s) => s.el));
+  // 시작 전 퀴즈 아래 공사장 팻말. 누르면 PDF가 있는 단계로 간다
+  if (data.start?.length && data.pdf) import("./crew-lite.js").then(({ sign }) => {
+    if (!root.isConnected) return;
+    board = sign(["퀴즈를 풀지 않아도 다음 페이지에서", "바로 PDF를 다운받을 수 있어요"], () => go(1)); steps[0].el.append(board.el);
+  }).catch(() => {});
   const fit = () => {
     if (!root.isConnected) return;
     const { top, bottom } = area();

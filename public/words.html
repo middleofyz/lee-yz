@@ -13,6 +13,7 @@
 <script src="assets/words.js" defer></script>
 </head>
 <body class="words" data-src="api/words">
+<script type="module">(window.requestIdleCallback || setTimeout)(() => import("/assets/crew-lite.js").then((m) => m.stroll()));</script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "5577c364ac004aae9028390e2cf31483", "spa": true}'></script>
 </body>
 </html>

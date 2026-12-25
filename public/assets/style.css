@@ -65,15 +65,30 @@ body.split .bar { width: calc(100% - var(--panel)); }
 .film, .tip, .chip, .paint { background: var(--c); }
 .film { flex: none; opacity: .4; }
 .tip { flex: 1; min-width: 0; }
-.mini { background: url(crew/crew.webp?v=7) 0 0 / 1400% 400% no-repeat; }
+.mini { background: url(crew/crew.webp?v=8) 0 0 / 1400% 400% no-repeat; }
 .grip { position: absolute; left: 26%; top: 5%; width: 47%; height: 94%; pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .crew-air { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
 .holding, .holding * { cursor: grabbing !important; }
 .chip { position: absolute; left: 0; bottom: 0; border-radius: 1px; }
-.paint { position: absolute; left: 0; bottom: 0; width: 5px; height: 100%; transform: scaleY(0); transform-origin: 50% 100%; }
-.crew-floor { position: fixed; left: 0; bottom: 0; z-index: 9; width: 100%; height: clamp(74px, 9vw, 130px); overflow: hidden; pointer-events: none; transition: transform .35s var(--ease), width .45s var(--ease); }
+.paint { position: absolute; left: 0; bottom: 0; width: 5px; height: var(--floor); transform: scaleY(0); transform-origin: 50% 100%; }
+.crew-floor { position: fixed; left: 0; bottom: 0; z-index: 9; width: 100%; top: 0; --floor: clamp(74px, 9vw, 130px); overflow: hidden; pointer-events: none; transition: transform .35s var(--ease), opacity .25s, width .45s var(--ease); }
 .crew-floor .mini { top: auto; bottom: 0; }
-.crew-floor.off { transform: translateY(100%); }
+.crew-floor.off { transform: translateY(var(--floor)); opacity: 0; }
+.crew-floor.off .grip { pointer-events: none; }
+.canopy { position: absolute; left: -12%; top: -15%; width: 124%; height: 13%; border-radius: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 45%, transparent) 70%, var(--c) 70%); }
+.brick { position: absolute; left: 0; bottom: 0; border-radius: 2px; background: var(--c); }
+.brick::before, .brick::after { content: ""; position: absolute; bottom: 100%; left: 14%; width: 26%; height: 20%; border-radius: 2px 2px 0 0; background: inherit; }
+.brick::after { left: 60%; }
+.hook { position: absolute; left: -1px; bottom: 100%; width: 2px; height: 100vh; background: var(--ink); }
+.hook::after { content: ""; position: absolute; left: -6px; bottom: -6px; width: 14px; height: 14px; border: 3px solid var(--ink); border-top-color: transparent; border-radius: 50%; rotate: 30deg; }
+
+/* ── 가벼운 미니어처 (assets/crew-lite.js) ── */
+.kit { position: absolute; top: 0; left: 0; right: calc(var(--pad) * -1); overflow: hidden; pointer-events: none; }
+.kit .ix { mix-blend-mode: normal; } .kit .film { opacity: .7; }
+.card.built .thumb { background: var(--bg); }
+.card.built .thumb img { transform: scale(.84); }
+.stroll { position: fixed; top: auto; bottom: 0; z-index: 9; pointer-events: none; }
+.empty .mini { position: static; display: block; margin: 0 auto 6px; width: 72px; height: 80px; }
 body.split .crew-floor { width: calc(100% - var(--panel)); }
 body.nobar .bar { display: none; }
 body.nobar .hero { margin-top: 0; }
@@ -98,9 +113,9 @@ body.nobar .feed-head { padding-top: 14px; }
 .card { position: relative; cursor: pointer; }
 .card.k-info .thumb { --ratio: 16 / 9; }
 .card .thumb { position: relative; aspect-ratio: var(--ratio, 4 / 5); background: #f3f3f3; overflow: hidden; outline: 2px solid transparent; outline-offset: 3px; transition: outline-color .2s; }
+.card.k-info .thumb img { outline: 1px solid rgba(0,0,0,.08); outline-offset: -1px; }
 .card.active .thumb { outline-color: var(--fg); }
-.card .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
-.card:hover .thumb img { transform: scale(1.03); }
+.card .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .35s var(--ease); transform-origin: 0 100%; }
 .card .info { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding-top: 10px; font-size: 13px; }
 .card .title { font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card .tags, .crumb-tags { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -267,6 +282,16 @@ body.split .panel { transform: none; }
 .fans li { padding: 11px 0; font-size: 15px; line-height: 1.55; border-top: 1px solid var(--line); }
 .fans li:first-child { border-top: 0; }
 .step.try { padding-bottom: 72px; }
+/* 공사장 팻말. 미니어처가 판 뒤에서 들고 있다 */
+.sign { align-self: flex-end; margin-top: auto; padding-top: 22px; text-align: left; overflow: clip; overflow-clip-margin: 14px; }
+.sign .carry { position: relative; width: max-content; padding: 53px 0 27px; }
+.sign .mini { left: 50%; margin-left: -62px; top: auto; bottom: 0; }
+.sign .board { position: relative; display: grid; padding: 17px 18px 10px; border-radius: 4px; background: repeating-linear-gradient(-45deg, #0a0a0a 0 7px, var(--yellow) 7px 14px) 0 0 / 100% 9px no-repeat var(--yellow); color: #0a0a0a; font-size: 14px; font-weight: 600; line-height: 19px; }
+.sign .board::before, .sign .board::after { content: ""; position: absolute; top: -5px; left: calc(50% - 43px); width: 14px; height: 13px; border-radius: 6px 6px 4px 4px; background: #ecd3b4; }
+.sign .board::after { left: calc(50% + 29px); }
+.sign:hover .board { text-decoration: underline; text-underline-offset: 3px; }
+.sign.on .carry { animation: hold 5s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes hold { 0%, 72%, 100% { transform: rotate(0); } 78% { transform: rotate(-1.6deg); } 86% { transform: rotate(1.4deg); } 93% { transform: rotate(-.6deg); } }
 .post-head:has(+ .guide) { padding-bottom: 14px; }
 @media (max-height: 820px) { .step .opt { min-height: 44px; padding-block: 9px; } .step .opts { gap: 6px; margin-top: 8px; } .step .panes { margin-top: 12px; } }
 @media (prefers-reduced-motion: reduce) { .step > * { transition: none; transform: none !important; } }
@@ -418,3 +443,6 @@ body.split .panel { transform: none; }
   .dict .acts { top: 10px; right: 12px; gap: 18px; }
   .slide { grid-template-columns: 84px minmax(0, 1fr) 62px; gap: 10px; }
 }
+
+/* 404 */
+h1 > .mini { left: auto; right: 0; translate: 88% 0; top: auto; bottom: .1em; }

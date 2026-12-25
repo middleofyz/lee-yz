@@ -7,7 +7,6 @@
 <title>LEE-YZ</title>
 <meta property="og:title" content="LEE-YZ">
 <link rel="stylesheet" href="assets/style.css">
-<script src="assets/marked.js" defer></script>
 <script src="assets/crew.js" defer></script>
 </head>
 <body class="nobar">
@@ -48,6 +47,7 @@ const BASE = new URL(document.baseURI).pathname; // "/"
 const KINDS = ["work", "info"]; // 왼쪽 작업 · 오른쪽 정보
 const phone = matchMedia("(max-width: 640px)"); // 휴대폰: 두 종류를 섞어 한 줄로 보여 주고 필터로 고른다
 const lanes = $("#lanes"), q2 = $("#q2"), panel = $("#panel"), body = $("#panelBody");
+const preview = new URLSearchParams(location.search).has("preview"); // 공개 전 글까지 넣어 보는 주소: /?preview=1
 let loaded = false, q = "", tag = "", kind = "", sort = "", tags = [], seq = 0, current = null, step = "", cache = {}, leaveGuide = null;
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -73,7 +73,7 @@ function card(p) {
   const el = document.createElement("article");
   el.className = `card k-${p.kind}`; el.dataset.slug = p.slug; el.tabIndex = 0;
   el.innerHTML = `
-    <div class="thumb">${p.cover ? `<img src="${esc(p.cover)}" alt="" loading="lazy">` : ""}</div>
+    <div class="thumb">${p.cover ? `<img src="${esc(p.cover)}" alt="" loading="lazy" decoding="async">` : ""}</div>
     ${p.tags?.length ? `<span class="tags">${tagsHtml(p.tags)}</span>` : ""}
     <div class="info">
       <span class="title">${p.num ? `<span class="num">${esc(p.num)}</span>` : ""}${hl(p.title)}</span>
@@ -90,6 +90,7 @@ async function load() {
   if (q) params.set("q", q);
   if (tag) params.set("tag", tag);
   if (sort) params.set("sort", sort);
+  if (preview) params.set("preview", 1);
   renderFilters();
   let data, msg = q || tag ? "검색 결과가 없어요." : "아직 올라온 글이 없어요.";
   try { const r = await fetch(`api/posts?${params}`); if (!r.ok) throw 0; data = await r.json(); }
@@ -105,7 +106,7 @@ function renderList() {
   if (!shown) return;
   const put = (id, list) => {
     $(id).replaceChildren(...list.map(card));
-    if (!list.length) $(id).innerHTML = `<p class="empty">${shown.msg}</p>`;
+    if (!list.length) $(id).innerHTML = `<p class="empty"><i class="mini" style="background-position:84.615% ${id === "#g-work" ? 33.333 : 100}%"></i>${shown.msg}</p>`;
   };
   for (const id of ["#g-all", "#g-work", "#g-info"]) $(id).replaceChildren();
   if (phone.matches) put("#g-all", shown.posts.filter((p) => !kind || p.kind === kind));
@@ -136,6 +137,7 @@ function setKind(k) { kind = k === kind ? "" : k; syncUrl(); renderFilters(); re
 function syncUrl(push) {
   const path = current === "__contact" ? BASE + "contact" : current ? `${BASE}p/${encodeURIComponent(current)}` : BASE;
   const sp = new URLSearchParams();
+  if (preview) sp.set("preview", 1);
   if (q) sp.set("q", q);
   if (kind) sp.set("kind", kind);
   if (tag) sp.set("tag", tag);
@@ -161,7 +163,8 @@ function closePanel(push = true) {
 }
 
 const abs = (src) => (/^(https?:)?\/\//.test(src) || src.startsWith("/") || src.startsWith("data:")) ? src : src.replace(/^\.\//, "");
-const waitMarked = () => new Promise((res) => { const t = () => window.marked ? res() : setTimeout(t, 30); t(); });
+let marking; // 글을 처음 열 때만 받는다
+const waitMarked = () => (marking ||= new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/assets/marked.js"; s.onload = res; s.onerror = () => { marking = null; rej(); }; document.head.append(s); }));
 
 function enhance(box) {
   box.querySelectorAll("pre").forEach((pre) => {
@@ -239,7 +242,7 @@ async function openPost(slug, push = true, at = "") {
 
     // 이전 · 다음 글 (같은 쪽 안에서). 정보성 글 템플릿은 추천 콘텐츠가 대신한다
     if (!guide) try {
-      const { posts } = await (await fetch(`api/posts?kind=${meta.kind}`)).json();
+      const { posts } = await (await fetch(`api/posts?kind=${meta.kind}${preview ? "&preview=1" : ""}`)).json();
       const i = posts.findIndex((p) => p.slug === slug);
       if (i > -1 && current === slug) {
         const older = posts[i + 1], newer = posts[i - 1];
@@ -311,6 +314,12 @@ function setView(v) {
   document.querySelectorAll("#view button").forEach((b) => { const on = b.dataset.view === v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
 }
 { let v; try { v = localStorage.getItem("view"); } catch {} setView(v || "image"); }
+
+// 썸네일에 인덱스 꽂기: 마우스가 처음 올라온 순간에만 불러온다
+{
+  const start = (e) => { if (e.pointerType !== "mouse") return; lanes.removeEventListener("pointerover", start); import("/assets/crew-lite.js").then((m) => m.hoverIndex(lanes, lanes.querySelector(".card:hover"))).catch(() => {}); };
+  lanes.addEventListener("pointerover", start);
+}
 
 /* ── 시작 ── */
 function route(push) {

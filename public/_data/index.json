@@ -1,20 +1,68 @@
 {
- "updated": "2026-12-24T02:50:59.682Z",
+ "updated": "2026-12-25T03:20:53.855Z",
  "posts": [
   {
    "slug": "guide-sample",
    "kind": "info",
    "num": "",
-   "title": "정보성 글 템플릿 예시",
+   "title": "씰짱백과 글자편",
    "publishAt": "2026-12-24T00:00:00+09:00",
    "tags": [
     "씰짱백과"
    ],
-   "cover": "assets/posts/guide-sample/slides/1.jpg",
+   "cover": "assets/posts/guide-sample/cover.webp",
    "excerpt": "템플릿 확인용 예시",
    "draft": false,
    "unlisted": true,
    "guide": true,
+   "text": ""
+  },
+  {
+   "slug": "work-sample-1",
+   "kind": "work",
+   "num": "",
+   "title": "온도 베이커리 (예시)",
+   "publishAt": "2026-12-22T00:00:00+09:00",
+   "tags": [
+    "브랜딩"
+   ],
+   "cover": "assets/posts/work-sample-1/cover.webp",
+   "excerpt": "미리보기 확인용 가상 브랜드",
+   "draft": false,
+   "unlisted": true,
+   "guide": false,
+   "text": ""
+  },
+  {
+   "slug": "work-sample-2",
+   "kind": "work",
+   "num": "",
+   "title": "모서리 서점 (예시)",
+   "publishAt": "2026-12-20T00:00:00+09:00",
+   "tags": [
+    "브랜딩"
+   ],
+   "cover": "assets/posts/work-sample-2/cover.webp",
+   "excerpt": "미리보기 확인용 가상 브랜드",
+   "draft": false,
+   "unlisted": true,
+   "guide": false,
+   "text": ""
+  },
+  {
+   "slug": "work-sample-3",
+   "kind": "work",
+   "num": "",
+   "title": "파도 클럽 (예시)",
+   "publishAt": "2026-12-18T00:00:00+09:00",
+   "tags": [
+    "포스터"
+   ],
+   "cover": "assets/posts/work-sample-3/cover.webp",
+   "excerpt": "미리보기 확인용 가상 브랜드",
+   "draft": false,
+   "unlisted": true,
+   "guide": false,
    "text": ""
   },
   {
@@ -26,12 +74,28 @@
    "tags": [
     "씰짱백과"
    ],
-   "cover": "assets/posts/guide-sample-6/cover.jpg",
+   "cover": "assets/posts/guide-sample-6/cover.webp",
    "excerpt": "추천 목록 확인용 예시",
    "draft": false,
    "unlisted": true,
    "guide": false,
    "text": "추천 목록 확인용 예시 글이에요."
+  },
+  {
+   "slug": "work-sample-4",
+   "kind": "work",
+   "num": "",
+   "title": "하루차 (예시)",
+   "publishAt": "2026-12-16T00:00:00+09:00",
+   "tags": [
+    "패키지"
+   ],
+   "cover": "assets/posts/work-sample-4/cover.webp",
+   "excerpt": "미리보기 확인용 가상 브랜드",
+   "draft": false,
+   "unlisted": true,
+   "guide": false,
+   "text": ""
   },
   {
    "slug": "guide-sample-5",
@@ -42,7 +106,7 @@
    "tags": [
     "씰짱백과"
    ],
-   "cover": "assets/posts/guide-sample-5/cover.jpg",
+   "cover": "assets/posts/guide-sample-5/cover.webp",
    "excerpt": "추천 목록 확인용 예시",
    "draft": false,
    "unlisted": true,
@@ -58,12 +122,28 @@
    "tags": [
     "씰짱백과"
    ],
-   "cover": "assets/posts/guide-sample-4/cover.jpg",
+   "cover": "assets/posts/guide-sample-4/cover.webp",
    "excerpt": "추천 목록 확인용 예시",
    "draft": false,
    "unlisted": true,
    "guide": false,
    "text": "추천 목록 확인용 예시 글이에요."
+  },
+  {
+   "slug": "work-sample-5",
+   "kind": "work",
+   "num": "",
+   "title": "낮밤 커피 (예시)",
+   "publishAt": "2026-12-14T00:00:00+09:00",
+   "tags": [
+    "포스터"
+   ],
+   "cover": "assets/posts/work-sample-5/cover.webp",
+   "excerpt": "미리보기 확인용 가상 브랜드",
+   "draft": false,
+   "unlisted": true,
+   "guide": false,
+   "text": ""
   },
   {
    "slug": "guide-sample-3",
@@ -74,7 +154,7 @@
    "tags": [
     "씰짱백과"
    ],
-   "cover": "assets/posts/guide-sample-3/cover.jpg",
+   "cover": "assets/posts/guide-sample-3/cover.webp",
    "excerpt": "추천 목록 확인용 예시",
    "draft": false,
    "unlisted": true,
@@ -90,12 +170,28 @@
    "tags": [
     "씰짱백과"
    ],
-   "cover": "assets/posts/guide-sample-2/cover.jpg",
+   "cover": "assets/posts/guide-sample-2/cover.webp",
    "excerpt": "추천 목록 확인용 예시",
    "draft": false,
    "unlisted": true,
    "guide": false,
    "text": "추천 목록 확인용 예시 글이에요."
+  },
+  {
+   "slug": "work-sample-6",
+   "kind": "work",
+   "num": "",
+   "title": "이웃 식물원 (예시)",
+   "publishAt": "2026-12-12T00:00:00+09:00",
+   "tags": [
+    "브랜딩"
+   ],
+   "cover": "assets/posts/work-sample-6/cover.webp",
+   "excerpt": "미리보기 확인용 가상 브랜드",
+   "draft": false,
+   "unlisted": true,
+   "guide": false,
+   "text": ""
   },
   {
    "slug": "guide-sample-1",
@@ -106,7 +202,7 @@
    "tags": [
     "씰짱백과"
    ],
-   "cover": "assets/posts/guide-sample-1/cover.jpg",
+   "cover": "assets/posts/guide-sample-1/cover.webp",
    "excerpt": "추천 목록 확인용 예시",
    "draft": false,
    "unlisted": true,

@@ -1,4 +1,5 @@
 // lee-yz.com Worker (포트폴리오). 프롬삐 블로그는 promppi/ 폴더의 별도 Worker(promppi.com)
+// - /?preview=1 : 목록에 unlisted 글까지 넣어 보는 확인용 화면
 // - /api/posts : 발행 시각이 지난 글만 목록·검색으로 돌려줌 (예약 발행). kind=work(왼쪽) | info(오른쪽)
 // - /_data/*   : 아직 발행 전인 글 본문은 404
 // - /api/words : 씰짱백과 단어 모음(/words). 공개된 글의 단어만. 글이 공개되는 시각에 저절로 더해진다
@@ -33,7 +34,7 @@ export default {
     }
 
     if (path === "/api/posts") {
-      const all = (await published(env, url.origin)).filter((p) => !p.unlisted).sort((a, b) => Date.parse(b.publishAt) - Date.parse(a.publishAt));
+      const all = (await published(env, url.origin)).filter((p) => !p.unlisted || url.searchParams.has("preview")).sort((a, b) => Date.parse(b.publishAt) - Date.parse(a.publishAt));
       if (url.searchParams.get("sort") === "old") all.reverse();
       const tags = [...new Set(all.flatMap((p) => p.tags))];
       const kind = url.searchParams.get("kind"), tag = url.searchParams.get("tag");
@@ -99,6 +100,12 @@ export default {
       return out;
     }
 
+    // 미리보기 주소(/?preview=1)는 검색에 잡히지 않게
+    if (path === "/" && url.searchParams.has("preview")) {
+      const res = await env.ASSETS.fetch(request), out = new Response(res.body, res);
+      out.headers.set("x-robots-tag", "noindex");
+      return out;
+    }
     return env.ASSETS.fetch(request);
   },
 };

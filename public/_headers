@@ -1,0 +1,5 @@
+# 주소에 버전(?v=)이 붙거나 이름이 바뀌는 그림은 다시 받지 않는다
+/assets/crew/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/posts/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
