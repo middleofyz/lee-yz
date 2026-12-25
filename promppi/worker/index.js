@@ -1,5 +1,6 @@
 // promppi.com Worker
 // - /api/posts : 발행 시각이 지난 글만 목록·검색·페이지 단위로 돌려줌 (예약 발행)
+// - ?lang=en   : 영어판이 있는 글만 영어 제목·태그·표지로 돌려줌 (본문은 /_data/en/)
 // - /_data/*   : 아직 발행 전인 글 본문은 404
 // - /m/<해시>.jpg : 개인 홈에서 승인한 글의 이미지 (KV)
 // - /api/contact : Contact 폼 내용을 메일로 보냄 (받는 주소는 비밀 값 CONTACT_TO)
@@ -18,9 +19,11 @@ async function loadIndex(env, origin) {
       .map(({ publish_at, tags, ...r }) => ({ ...r, tags: JSON.parse(tags || "[]"), publishAt: new Date(publish_at).toISOString(), draft: false }));
   } catch (e) { console.error("D1", e.message); }
   const own = new Set(rows.map((r) => r.slug));
+  for (const r of rows) r.en = files.find((f) => f.slug === r.slug)?.en;
   return rows.concat(files.filter((f) => !own.has(f.slug)));
 }
 
+const english = (p) => p.en && { ...p, ...p.en, cover: p.en.cover || p.cover };
 const isPublished = (p, now) => !p.draft && Date.parse(p.publishAt) <= now;
 
 function json(body, status = 200) {
@@ -76,8 +79,10 @@ export default {
 
     // 글 목록 API
     if (path === "/api/posts") {
+      const en = url.searchParams.get("lang") === "en";
       const all = (await loadIndex(env, url.origin))
-        .filter((p) => isPublished(p, now))
+        .filter((p) => isPublished(p, now) && (!en || p.en))
+        .map((p) => (en ? english(p) : p))
         .sort((a, b) => Date.parse(b.publishAt) - Date.parse(a.publishAt));
 
       const q = norm(url.searchParams.get("q")).trim();
@@ -96,7 +101,7 @@ export default {
 
       const offset = Math.max(0, parseInt(url.searchParams.get("offset") || "0", 10));
       const limit = Math.min(30, Math.max(1, parseInt(url.searchParams.get("limit") || "12", 10)));
-      const page = list.slice(offset, offset + limit).map(({ text, draft, ...rest }) => rest);
+      const page = list.slice(offset, offset + limit).map(({ text, draft, en, ...rest }) => rest);
       return json({ tags, total: list.length, offset, limit, posts: page });
     }
 
@@ -105,8 +110,8 @@ export default {
       const slug = decodeURIComponent(path.slice("/api/post/".length));
       const post = (await loadIndex(env, url.origin)).find((p) => p.slug === slug);
       if (!post || !isPublished(post, now)) return json({ error: "not_found" }, 404);
-      const { text, draft, ...meta } = post;
-      return json(meta);
+      const { text, draft, en, ...meta } = (url.searchParams.get("lang") === "en" && english(post)) || post;
+      return json({ ...meta, lang: url.searchParams.get("lang") === "en" && en ? "en" : "ko" });
     }
 
     // 승인한 글의 이미지: 이름이 내용 해시라 오래 저장해도 된다
@@ -120,12 +125,12 @@ export default {
     // 데이터 파일: 목록 원본은 비공개, 본문은 발행된 글만
     if (path.startsWith("/_data/")) {
       if (path === INDEX) return new Response("Not found", { status: 404 });
-      const m = path.match(/^\/_data\/posts\/([^/]+)\.md$/);
+      const m = path.match(/^\/_data\/(posts|en)\/([^/]+)\.md$/);
       if (m) {
-        const slug = decodeURIComponent(m[1]);
+        const slug = decodeURIComponent(m[2]);
         const post = (await loadIndex(env, url.origin)).find((p) => p.slug === slug);
         if (!post || !isPublished(post, now)) return new Response("Not found", { status: 404 });
-        const row = await env.SITE.prepare("SELECT md FROM posts WHERE slug=? AND publish_at<=?").bind(slug, now).first().catch(() => null);
+        const row = m[1] === "posts" && await env.SITE.prepare("SELECT md FROM posts WHERE slug=? AND publish_at<=?").bind(slug, now).first().catch(() => null);
         if (row) return new Response(row.md, { headers: { "content-type": "text/markdown; charset=utf-8", "cache-control": "no-store" } });
         const res = await env.ASSETS.fetch(request);
         const out = new Response(res.body, res);

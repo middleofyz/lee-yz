@@ -38,6 +38,9 @@ body.split .bar { width: calc(100% - var(--panel)); }
 .bar nav { display: flex; gap: 18px; }
 .bar a, .bar button { line-height: 20px; }
 .bar .right { margin-left: auto; display: flex; gap: 18px; align-items: center; }
+.lang { display: flex; gap: 10px; }
+.lang button { color: var(--muted); }
+.bar .lang .on { color: var(--fg); text-decoration: none; }
 .bar .on { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ── 랜딩 ── */

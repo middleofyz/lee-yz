@@ -1,6 +1,6 @@
 // 글(.md) 머리말을 읽어 public/_data/index.json 을 다시 만든다.
 // 글을 추가·수정한 뒤 `node tools/build_index.mjs` 실행 → 커밋·푸시.
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -30,6 +30,16 @@ const plain = (md) => md
   .replace(/[#>*_`~\-]+/g, " ")
   .replace(/\s+/g, " ").trim();
 
+// 영어판: _data/en/<slug>.md (머리말 title·tags·cover·excerpt). 없으면 영어 목록에 나오지 않는다
+const enDir = join(root, "public/_data/en");
+function english(slug) {
+  const file = join(enDir, `${slug}.md`);
+  if (!existsSync(file)) return undefined;
+  const { meta, body } = parseFront(readFileSync(file, "utf8"));
+  if (!meta.title) throw new Error(`en/${slug}.md: title 없음`);
+  return { title: meta.title, tags: Array.isArray(meta.tags) ? meta.tags : [], cover: meta.cover || "", excerpt: meta.excerpt || plain(body).slice(0, 160), text: plain(body).slice(0, 4000) };
+}
+
 const posts = [];
 for (const f of readdirSync(dir).filter((f) => f.endsWith(".md"))) {
   const slug = f.replace(/\.md$/, "");
@@ -47,6 +57,7 @@ for (const f of readdirSync(dir).filter((f) => f.endsWith(".md"))) {
     excerpt: meta.excerpt || plain(body).slice(0, 160),
     draft: meta.draft === true,
     text: plain(body).slice(0, 4000),
+    en: english(slug),
   });
 }
 posts.sort((a, b) => Date.parse(b.publishAt) - Date.parse(a.publishAt));

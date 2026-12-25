@@ -16,6 +16,7 @@
 <header class="bar">
   <nav><a id="ig" href="https://www.instagram.com/prompp.mag/" target="_blank" rel="noopener">Instagram</a><a id="shop" href="https://smartstore.naver.com/promstudio/products/13919621884?utm_source=promppi.com&utm_medium=referral&utm_campaign=promppi_site&utm_content=header_shop" target="_blank" rel="noopener">Shop</a></nav>
   <div class="right">
+    <div class="lang" id="lang" role="group" aria-label="Language"><button type="button" data-lang="ko" lang="ko">한국어</button><button type="button" data-lang="en" lang="en">English</button></div>
     <button type="button" id="contactBtn">Contact</button>
   </div>
 </header>
@@ -29,10 +30,10 @@
   <section id="feed">
     <div class="feed-head">
       <h2>Archive</h2><span class="count" id="count"></span>
-      <div class="sort" id="sort" role="group" aria-label="정렬"><button type="button" data-sort="">최신순</button><button type="button" data-sort="old">오래된순</button></div>
-      <div class="view" id="view" role="group" aria-label="보기 방식"><button type="button" data-view="image" aria-label="이미지뷰" title="이미지뷰"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg></button><button type="button" data-view="list" aria-label="리스트뷰" title="리스트뷰"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 2h3v3H1zM6 3h9v1.4H6zM1 6.5h3v3H1zM6 7.4h9v1.4H6zM1 11h3v3H1zM6 11.8h9v1.4H6z"/></svg></button></div>
-      <div class="tagbar" id="tagbar" role="group" aria-label="태그"></div>
-      <div class="q2box" role="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5.2"/><path d="M11 11l3.6 3.6" stroke-linecap="round"/></svg><input id="q2" class="q2" type="search" placeholder="검색" autocomplete="off" aria-label="목록 검색"><button type="button" class="q2x" id="q2x" aria-label="검색어 지우기"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9"/></svg></button></div>
+      <div class="sort" id="sort" role="group" aria-label="정렬" data-t-label="sort"><button type="button" data-sort="" data-t="newest">최신순</button><button type="button" data-sort="old" data-t="oldest">오래된순</button></div>
+      <div class="view" id="view" role="group" aria-label="보기 방식" data-t-label="view"><button type="button" data-view="image" aria-label="이미지뷰" title="이미지뷰" data-t-label="viewImage" data-t-title="viewImage"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg></button><button type="button" data-view="list" aria-label="리스트뷰" title="리스트뷰" data-t-label="viewList" data-t-title="viewList"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 2h3v3H1zM6 3h9v1.4H6zM1 6.5h3v3H1zM6 7.4h9v1.4H6zM1 11h3v3H1zM6 11.8h9v1.4H6z"/></svg></button></div>
+      <div class="tagbar" id="tagbar" role="group" aria-label="태그" data-t-label="tags"></div>
+      <div class="q2box" role="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5.2"/><path d="M11 11l3.6 3.6" stroke-linecap="round"/></svg><input id="q2" class="q2" type="search" placeholder="검색" autocomplete="off" aria-label="목록 검색" data-t-ph="search" data-t-label="search"><button type="button" class="q2x" id="q2x" aria-label="검색어 지우기" data-t-label="clear"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9"/></svg></button></div>
     </div>
     <div class="grid" id="grid"></div>
     <div class="sentinel" id="sentinel"></div>
@@ -40,11 +41,47 @@
 </div>
 
 <aside class="panel" id="panel" aria-hidden="true">
-  <div class="panel-bar"><span class="crumb" id="crumb"></span><span class="crumb-tags" id="crumbTags"></span><button type="button" class="close" id="closeBtn">닫기 ✕</button></div>
+  <div class="panel-bar"><span class="crumb" id="crumb"></span><span class="crumb-tags" id="crumbTags"></span><button type="button" class="close" id="closeBtn" data-t="close">닫기 ✕</button></div>
   <div class="panel-body" id="panelBody"></div>
 </aside>
 
 <script>
+/* ── 언어: 주소의 ?lang=en → 이 브라우저에 고른 언어 → 한국어 ── */
+const TEXT = {
+  ko: {
+    title: "PROMPPI — 프롬삐", desc: "프롬삐: 바로 써먹는 이미지 생성 프롬프트 아카이브",
+    sort: "정렬", newest: "최신순", oldest: "오래된순", view: "보기 방식", viewImage: "이미지뷰", viewList: "리스트뷰", tags: "태그", all: "전체", search: "검색", clear: "검색어 지우기", close: "닫기 ✕",
+    noResult: "검색 결과가 없어요.", noPost: "아직 올라온 글이 없어요.", listFail: "글을 불러오지 못했어요.", loading: "불러오는 중…",
+    more: "전체 보기", less: "접기", copy: "복사", copied: "복사됨", copyFail: "길게 눌러 복사", hop: "↑↑↑ 프롬프트를 바로 복사해서 활용해요",
+    ai: "ai를 활용하여 생성된 컨텐츠입니다.", older: "이전 글", newer: "다음 글", gone: "글을 찾을 수 없어요.", goneWhy: "삭제됐거나 아직 발행 전인 글이에요.",
+    email: "답변 받을 이메일", name: "담당자", message: "내용", send: "보내기", sending: "보내는 중…", sent: "문의가 전송됐어요.", wait: "잠시 후 다시 보내주세요.", check: "입력한 내용을 확인해주세요.", sendFail: "전송하지 못했어요. 잠시 후 다시 시도해주세요.", contactFail: "연락처를 불러오지 못했어요.",
+    says: ["🤫 쉿! 미녀들의 귀여운 스토리 비결은 여기서만 공유 💖", "🍭 재밌는 컨텐츠는 싹 다 모았어 ✨", "📋 복사해서 바로 쓸 수 있는 쉬운 프롬프트만 있어 🪄", "🎀 피드의 완성은 프롬삐와 함께 📸", "💌 하이라이트에서 원하는 프롬프트 신청해줘 🙌", "👀 오늘은 어떤 프롬프트 써볼까? 💅", "📱 오늘 스토리는 이걸로 정했다 💕"],
+  },
+  en: {
+    title: "PROMPPI", desc: "Promppi: ready-to-use AI image prompts",
+    sort: "Sort", newest: "Newest", oldest: "Oldest", view: "View", viewImage: "Image view", viewList: "List view", tags: "Tags", all: "All", search: "Search", clear: "Clear search", close: "Close ✕",
+    noResult: "No results found.", noPost: "No posts yet.", listFail: "Couldn't load the posts.", loading: "Loading…",
+    more: "Show all", less: "Show less", copy: "Copy", copied: "Copied", copyFail: "Press and hold to copy", hop: "↑↑↑ Copy the prompt and try it",
+    ai: "This content was made with AI.", older: "Previous", newer: "Next", gone: "Post not found.", goneWhy: "It was deleted or isn't published yet.",
+    email: "Your email", name: "Your name", message: "Message", send: "Send message", sending: "Sending…", sent: "Your message was sent.", wait: "Please try again in a moment.", check: "Please check what you entered.", sendFail: "Couldn't send it. Please try again in a moment.", contactFail: "Couldn't load the contact info.",
+    says: ["🤫 Shh! The secret to cute stories is only here 💖", "🍭 All the fun stuff in one place ✨", "📋 Easy prompts, just copy and paste 🪄", "🎀 Finish your feed with Promppi 📸", "💌 Request a prompt in our highlights 🙌", "👀 Which prompt are you trying today? 💅", "📱 Today's story, sorted 💕"],
+  },
+};
+let lang = new URLSearchParams(location.search).get("lang");
+if (!TEXT[lang]) { try { lang = localStorage.getItem("lang"); } catch {} }
+if (!TEXT[lang]) lang = "ko";
+const t = (k) => TEXT[lang][k];
+function paintLang() {
+  document.documentElement.lang = lang; document.title = t("title");
+  document.querySelector('meta[name="description"]').content = t("desc");
+  document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = t(e.dataset.t); });
+  document.querySelectorAll("[data-t-label]").forEach((e) => e.setAttribute("aria-label", t(e.dataset.tLabel)));
+  document.querySelectorAll("[data-t-title]").forEach((e) => { e.title = t(e.dataset.tTitle); });
+  document.querySelectorAll("[data-t-ph]").forEach((e) => { e.placeholder = t(e.dataset.tPh); });
+  document.querySelectorAll("#lang button").forEach((b) => { const on = b.dataset.lang === lang; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+}
+paintLang();
+
 const $ = (s) => document.querySelector(s);
 const BASE = new URL(document.baseURI).pathname; // "/"
 const grid = $("#grid"), q2 = $("#q2"), panel = $("#panel"), body = $("#panelBody");
@@ -53,12 +90,12 @@ let offset = 0, total = Infinity, loading = false, q = "", tag = "", sort = "", 
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const hl = (s) => {
-  const t = esc(s); if (!q) return t;
+  const s2 = esc(s); if (!q) return s2;
   const w = q.split(/\s+/).filter(Boolean).map((x) => esc(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  return w.length ? t.replace(new RegExp(`(${w.join("|")})`, "gi"), "<mark>$1</mark>") : t;
+  return w.length ? s2.replace(new RegExp(`(${w.join("|")})`, "gi"), "<mark>$1</mark>") : s2;
 };
 const fmt = (iso) => { const x = new Date(iso); return `${x.getFullYear()}.${String(x.getMonth() + 1).padStart(2, "0")}.${String(x.getDate()).padStart(2, "0")}`; };
-const tagsHtml = (tags) => (tags || []).map((t) => `<button type="button" data-tag="${esc(t)}" class="tag">${hl(t)}</button>`).join("");
+const tagsHtml = (tags) => (tags || []).map((g) => `<button type="button" data-tag="${esc(g)}" class="tag">${hl(g)}</button>`).join("");
 
 // 첫 화면: 핑크 잔점이 포인터 쪽으로 쏠리며 커짐 (포인터가 없으면 아주 약하게 떠돎). 누르면 누른 곳에서 흩어진 뒤 새로고침
 {
@@ -135,7 +172,6 @@ const tagsHtml = (tags) => (tags || []).map((t) => `<button type="button" data-t
 
 // 첫 화면 말풍선: 타이틀에 마우스를 2번 올리거나, 글을 열지 않고 2초 머물면 몇 개씩 떠올랐다 사라짐
 {
-  const LINES = ["🤫 쉿! 미녀들의 귀여운 스토리 비결은 여기서만 공유 💖", "🍭 재밌는 컨텐츠는 싹 다 모았어 ✨", "📋 복사해서 바로 쓸 수 있는 쉬운 프롬프트만 있어 🪄", "🎀 피드의 완성은 프롬삐와 함께 📸", "💌 하이라이트에서 원하는 프롬프트 신청해줘 🙌", "👀 오늘은 어떤 프롬프트 써볼까? 💅", "📱 오늘 스토리는 이걸로 정했다 💕"];
   const hero = $("#hero"), box = document.createElement("div"); box.className = "says"; box.setAttribute("aria-hidden", "true"); hero.append(box);
   let bag = [], hovers = [], still = 0, seen = true;
   const show = () => {
@@ -144,7 +180,7 @@ const tagsHtml = (tags) => (tags || []).map((t) => `<button type="button" data-t
     const W = hero.clientWidth, H = hero.clientHeight, n = H < 210 ? 2 : 3, side = Math.random() < .5;
     const rows = [...Array(n).keys()].sort(() => Math.random() - .5);
     rows.forEach((row, i) => {
-      if (!bag.length) bag = [...LINES].sort(() => Math.random() - .5);
+      if (!bag.length) bag = [...t("says")].sort(() => Math.random() - .5);
       const el = document.createElement("span"); el.className = "say"; el.textContent = bag.pop(); box.append(el);
       const room = Math.max(0, W - el.offsetWidth - 24), left = (row % 2 === 0) === side;
       el.style.left = 12 + room * (left ? Math.random() * .3 : .7 + Math.random() * .3) + "px";
@@ -187,7 +223,7 @@ async function more() {
   if (loading || offset >= total) return;
   loading = true;
   const my = seq;
-  const params = new URLSearchParams({ offset, limit: PAGE });
+  const params = new URLSearchParams({ offset, limit: PAGE, lang });
   if (q) params.set("q", q);
   if (tag) params.set("tag", tag);
   if (sort) params.set("sort", sort);
@@ -199,15 +235,15 @@ async function more() {
     $("#count").textContent = total;
     data.posts.forEach((p) => grid.appendChild(card(p)));
     offset += data.posts.length;
-    if (!total) grid.innerHTML = `<p class="empty">${q || tag ? "검색 결과가 없어요." : "아직 올라온 글이 없어요."}</p>`;
-  } catch { grid.insertAdjacentHTML("beforeend", `<p class="empty">글을 불러오지 못했어요.</p>`); total = 0; }
+    if (!total) grid.innerHTML = `<p class="empty">${t(q || tag ? "noResult" : "noPost")}</p>`;
+  } catch { grid.insertAdjacentHTML("beforeend", `<p class="empty">${t("listFail")}</p>`); total = 0; }
   finally { if (my === seq) loading = false; }
   if ($("#sentinel").getBoundingClientRect().top < innerHeight + 400) more();
 }
 
 function renderFilters() {
   const bar = $("#tagbar"), x = bar.scrollLeft;
-  bar.innerHTML = ["", ...new Set([...tags, ...(tag ? [tag] : [])])].map((t) => `<button type="button" class="tag${t === tag ? " on" : ""}" aria-pressed="${t === tag}" data-tag="${esc(t)}">${esc(t || "전체")}</button>`).join("");
+  bar.innerHTML = ["", ...new Set([...tags, ...(tag ? [tag] : [])])].map((g) => `<button type="button" class="tag${g === tag ? " on" : ""}" aria-pressed="${g === tag}" data-tag="${esc(g)}">${esc(g || t("all"))}</button>`).join("");
   bar.scrollLeft = x;
   document.querySelectorAll("#sort button").forEach((b) => { const on = b.dataset.sort === sort; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   if (q2 !== document.activeElement) q2.value = q;
@@ -219,7 +255,16 @@ function reset(scroll = false) {
   if (scroll) $("#feed").scrollIntoView({ behavior: "smooth" });
 }
 
-function setTag(t) { tag = t; reset(true); }
+function setTag(g) { tag = g; reset(true); }
+
+// 언어 전환: 태그는 언어마다 달라서 비우고, 열린 글은 같은 글로 다시 연다
+function setLang(v) {
+  if (v === lang) return;
+  lang = v; try { localStorage.setItem("lang", v); } catch {}
+  tag = ""; tags = []; cache = {}; $("#count").textContent = "";
+  paintLang(); reset();
+  if (current === "__contact") openContact(false); else if (current) openPost(current, false);
+}
 
 /* ── 주소 ── */
 function syncUrl(push) {
@@ -228,6 +273,7 @@ function syncUrl(push) {
   if (q) sp.set("q", q);
   if (tag) sp.set("tag", tag);
   if (sort) sp.set("sort", sort);
+  if (lang !== "ko") sp.set("lang", lang);
   const url = path + (sp.toString() ? "?" + sp : "");
   if (url === location.pathname + location.search) return;
   history[push ? "pushState" : "replaceState"]({ current }, "", url);
@@ -243,27 +289,27 @@ function closePanel(push = true) {
   document.body.classList.remove("split"); panel.setAttribute("aria-hidden", "true");
   document.querySelectorAll(".card.active").forEach((c) => c.classList.remove("active"));
   $("#contactBtn").classList.remove("on");
-  document.title = "PROMPPI — 프롬삐";
+  document.title = t("title");
   syncUrl(push);
 }
 
 const abs = (src) => (/^(https?:)?\/\//.test(src) || src.startsWith("/") || src.startsWith("data:")) ? src : src.replace(/^\.\//, "");
-const waitMarked = () => new Promise((res) => { const t = () => window.marked ? res() : setTimeout(t, 30); t(); });
+const waitMarked = () => new Promise((res) => { const poll = () => window.marked ? res() : setTimeout(poll, 30); poll(); });
 
 function enhance(box) {
   box.querySelectorAll("pre").forEach((pre) => {
     const wrap = document.createElement("div"); wrap.className = "prompt";
     pre.replaceWith(wrap); wrap.appendChild(pre);
-    const more = document.createElement("button"); more.className = "more"; more.type = "button"; more.textContent = "전체 보기";
-    more.onclick = () => { more.textContent = wrap.classList.toggle("open") ? "접기" : "전체 보기"; pre.scrollTo(0, 0); };
+    const more = document.createElement("button"); more.className = "more"; more.type = "button"; more.textContent = t("more");
+    more.onclick = () => { more.textContent = wrap.classList.toggle("open") ? t("less") : t("more"); pre.scrollTo(0, 0); };
     pre.tabIndex = 0;
     pre.addEventListener("scroll", () => wrap.classList.toggle("end", pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4), { passive: true });
     wrap.appendChild(more);
-    const b = document.createElement("button"); b.className = "copy"; b.type = "button"; b.textContent = "복사";
+    const b = document.createElement("button"); b.className = "copy"; b.type = "button"; b.textContent = t("copy");
     b.onclick = async () => {
-      try { await navigator.clipboard.writeText(pre.textContent.trim()); b.textContent = "복사됨"; b.classList.add("done"); wrap.classList.add("copied"); }
-      catch { b.textContent = "길게 눌러 복사"; }
-      setTimeout(() => { b.textContent = "복사"; b.classList.remove("done"); }, 1600);
+      try { await navigator.clipboard.writeText(pre.textContent.trim()); b.textContent = t("copied"); b.classList.add("done"); wrap.classList.add("copied"); }
+      catch { b.textContent = t("copyFail"); }
+      setTimeout(() => { b.textContent = t("copy"); b.classList.remove("done"); }, 1600);
     };
     wrap.appendChild(b);
   });
@@ -286,7 +332,7 @@ function armNudge() {
 // 인스타그램 링크 → 미리보기 창 버튼. 카드 이미지 주소는 md 링크의 제목 칸에 띄어쓰기로 적는다
 function igWindow(use) {
   use.querySelectorAll("a[href*='instagram.com/']").forEach((a) => {
-    if (!a.textContent.startsWith("인스타그램 원본")) return;
+    if (!/^(인스타그램 원본|View on Instagram)/.test(a.textContent)) return;
     const shots = (a.title || "").split(/\s+/).filter((u) => /^(assets\/|\/m\/)/.test(u)).slice(0, 4), label = a.textContent;
     a.removeAttribute("title"); a.className = "igwin";
     a.innerHTML = `<span class="top" aria-hidden="true"><i></i><i></i><i></i></span>${shots.length ? `<span class="shots">${shots.map((u) => `<img src="${esc(u)}" alt="" loading="lazy">`).join("")}</span>` : ""}<span class="go">${esc(label)}<span aria-hidden="true">↗</span></span>`;
@@ -315,23 +361,27 @@ async function openPost(slug, push = true) {
   panel.classList.remove("is-contact");
   document.querySelectorAll(".card").forEach((c) => c.classList.toggle("active", c.dataset.slug === slug));
   $("#crumb").textContent = $("#crumbTags").textContent = "";
-  body.innerHTML = `<div class="text" style="border:0;color:var(--muted)">불러오는 중…</div>`;
+  body.innerHTML = `<div class="text" style="border:0;color:var(--muted)">${t("loading")}</div>`;
   openPanel(); syncUrl(push);
+  const at = lang;
   try {
     if (!cache[slug]) {
-      const m = await fetch(`api/post/${encodeURIComponent(slug)}`);
+      const m = await fetch(`api/post/${encodeURIComponent(slug)}?lang=${at}`);
       if (!m.ok) throw 0;
       const meta = await m.json();
-      const r = await fetch(`_data/posts/${encodeURIComponent(slug)}.md`);
+      const r = await fetch(`_data/${meta.lang === "en" ? "en" : "posts"}/${encodeURIComponent(slug)}.md`);
       if (!r.ok) throw 0;
-      cache[slug] = { meta, md: (await r.text()).replace(/^---[\s\S]*?\n---\s*\n/, "") };
+      const md = (await r.text()).replace(/^---[\s\S]*?\n---\s*\n/, "");
+      if (lang !== at) return;
+      cache[slug] = { meta, md };
     }
-    if (current !== slug) return;
+    if (current !== slug || lang !== at) return;
     await waitMarked();
+    if (current !== slug || lang !== at) return;
     const { meta, md } = cache[slug];
     document.title = `${meta.title} — PROMPPI`;
     $("#crumb").textContent = meta.num || "";
-    $("#crumbTags").innerHTML = (meta.tags || []).map((t) => `<button type="button" class="tag" data-tag="${esc(t)}">${esc(t)}</button>`).join("");
+    $("#crumbTags").innerHTML = (meta.tags || []).map((g) => `<button type="button" class="tag" data-tag="${esc(g)}">${esc(g)}</button>`).join("");
 
     const box = document.createElement("div");
     box.innerHTML = marked.parse(md, { gfm: true, breaks: true });
@@ -352,9 +402,9 @@ async function openPost(slug, push = true) {
     const main = document.createElement("div"); main.className = "text main-text";
     const use = document.createElement("div"); use.className = "text use-text";
     [...box.children].forEach((n) => (n.matches("h3, .prompt") ? main : use).appendChild(n));
-    use.querySelectorAll("strong").forEach((b) => { if (b.textContent.startsWith("준비물")) b.className = "need"; });
+    use.querySelectorAll("strong").forEach((b) => { if (/^(준비물|You.ll need)/.test(b.textContent)) b.className = "need"; });
     if (main.querySelector(".prompt")) {
-      const msg = "↑↑↑ 프롬프트를 바로 복사해서 활용해요", hop = document.createElement("p");
+      const msg = t("hop"), hop = document.createElement("p");
       hop.className = "hop"; hop.setAttribute("aria-label", msg);
       hop.innerHTML = [...msg].map((c, i) => `<span aria-hidden="true" style="animation-delay:${i * 60}ms">${c === " " ? "&nbsp;" : c}</span>`).join("");
       main.appendChild(hop);
@@ -363,47 +413,47 @@ async function openPost(slug, push = true) {
     main.querySelectorAll(".prompt").forEach((w) => { w.classList.add("short"); if (w.querySelector("pre").offsetHeight > 84) w.classList.remove("short"); });
     igWindow(use); evenFigs(figs); armNudge();
     const text = document.createElement("div"); text.className = "text foot-text";
-    text.insertAdjacentHTML("beforeend", `<p class="ai">ai를 활용하여 생성된 컨텐츠입니다.</p>`);
+    text.insertAdjacentHTML("beforeend", `<p class="ai">${t("ai")}</p>`);
     body.appendChild(text);
 
     // 이전 · 다음 글
     try {
-      const { posts } = await (await fetch("api/posts?limit=30")).json();
+      const { posts } = await (await fetch(`api/posts?limit=30&lang=${at}`)).json();
       const i = posts.findIndex((p) => p.slug === slug);
-      if (i > -1 && current === slug) {
+      if (i > -1 && current === slug && lang === at) {
         const older = posts[i + 1], newer = posts[i - 1];
         const btn = (p, label, cls) => p ? `<button type="button" class="${cls}" data-open="${esc(p.slug)}"><span>${label}</span>${esc(p.title)}</button>` : "";
-        body.insertAdjacentHTML("beforeend", `<nav class="nav">${btn(older, "이전 글", "prev")}${btn(newer, "다음 글", "next")}</nav>`);
+        body.insertAdjacentHTML("beforeend", `<nav class="nav">${btn(older, t("older"), "prev")}${btn(newer, t("newer"), "next")}</nav>`);
       }
     } catch {}
   } catch {
-    if (current !== slug) return;
+    if (current !== slug || lang !== at) return;
     $("#crumb").textContent = $("#crumbTags").textContent = "";
-    body.innerHTML = `<div class="text" style="border:0"><p>글을 찾을 수 없어요.</p><p style="color:var(--muted)">삭제됐거나 아직 발행 전인 글이에요.</p></div>`;
+    body.innerHTML = `<div class="text" style="border:0"><p>${t("gone")}</p><p style="color:var(--muted)">${t("goneWhy")}</p></div>`;
   }
 }
 
 function contactForm() {
   const f = document.createElement("form"); f.className = "cform";
   f.innerHTML = `
-    <label>답변 받을 이메일<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
-    <label>담당자<input name="name" required maxlength="60" autocomplete="name"></label>
-    <label>내용<textarea name="message" required maxlength="5000" rows="7"></textarea></label>
+    <label>${t("email")}<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+    <label>${t("name")}<input name="name" required maxlength="60" autocomplete="name"></label>
+    <label>${t("message")}<textarea name="message" required maxlength="5000" rows="7"></textarea></label>
     <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <button type="submit">보내기</button><p class="msg" role="status"></p>`;
+    <button type="submit">${t("send")}</button><p class="msg" role="status"></p>`;
   const btn = f.querySelector("button"), msg = f.querySelector(".msg");
   f.onsubmit = async (e) => {
     e.preventDefault();
     if (btn.disabled) return;
-    btn.disabled = true; btn.textContent = "보내는 중…"; msg.textContent = "";
+    btn.disabled = true; btn.textContent = t("sending"); msg.textContent = "";
     let st = 0;
     try {
       const r = await fetch("api/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(f))) });
       st = r.status;
     } catch {}
     if (st === 200) f.reset();
-    msg.textContent = st === 200 ? "문의가 전송됐어요." : st === 429 ? "잠시 후 다시 보내주세요." : st === 400 ? "입력한 내용을 확인해주세요." : "전송하지 못했어요. 잠시 후 다시 시도해주세요.";
-    btn.disabled = false; btn.textContent = "보내기";
+    msg.textContent = t(st === 200 ? "sent" : st === 429 ? "wait" : st === 400 ? "check" : "sendFail");
+    btn.disabled = false; btn.textContent = t("send");
   };
   return f;
 }
@@ -424,13 +474,15 @@ async function openContact(push = true) {
     box.innerHTML = marked.parse(md, { gfm: true, breaks: true });
     enhance(box);
     body.append(box, contactForm());
-  } catch { body.innerHTML = `<div class="text"><p>연락처를 불러오지 못했어요.</p></div>`; }
+  } catch { body.innerHTML = `<div class="text"><p>${t("contactFail")}</p></div>`; }
 }
 
 /* ── 이벤트 ── */
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-tag]");
-  if (t) { e.stopPropagation(); setTag(t.dataset.tag); return; }
+  const lg = e.target.closest("[data-lang]");
+  if (lg) { setLang(lg.dataset.lang); return; }
+  const tg = e.target.closest("[data-tag]");
+  if (tg) { e.stopPropagation(); setTag(tg.dataset.tag); return; }
   const vw = e.target.closest("[data-view]");
   if (vw) { setView(vw.dataset.view); try { localStorage.setItem("view2", vw.dataset.view); } catch {} return; }
   const so = e.target.closest("[data-sort]");
@@ -471,6 +523,8 @@ function route(push) {
   const rest = location.pathname.slice(BASE.length);
   const sp = new URLSearchParams(location.search);
   const nq = sp.get("q") || "", nt = sp.get("tag") || "", ns = sp.get("sort") === "old" ? "old" : "";
+  const nl = sp.get("lang") === "en" ? "en" : push === false && history.state ? "ko" : lang;
+  if (nl !== lang) { lang = nl; cache = {}; tags = []; grid.innerHTML = ""; paintLang(); }
   if (nq !== q || nt !== tag || ns !== sort || !grid.childElementCount) {
     q = nq; tag = nt; sort = ns; q2.value = q;
     seq++; offset = 0; total = Infinity; loading = false; grid.innerHTML = ""; renderFilters(); more();
@@ -480,7 +534,7 @@ function route(push) {
   else if (current) closePanel(push);
 }
 new IntersectionObserver((es) => es[0].isIntersecting && more(), { rootMargin: "600px" }).observe($("#sentinel"));
-route(false);
+route(false); syncUrl();
 if (q || tag) $("#feed").scrollIntoView();
 </script>
 <!-- Cloudflare Web Analytics: 방문 수·유입 경로(리퍼러)·국가·기기 확인용 -->
