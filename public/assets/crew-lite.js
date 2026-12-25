@@ -110,3 +110,25 @@ export async function fixing(host) {
   const man = mini("B", "fixA", 112); host.append(man);
   if (!still.matches) flip(man, "B", "fixA", "fixB", 620);
 }
+
+/* ── 다음 단계 유도: 사다리가 올라오고 미니어처가 타고 내려가면, 화면이 아래로 한 번 튕기며 다음 단계가 살짝 보인다 ── */
+export function descend(panel, [here, next], ok) {
+  if (still.matches) return () => {};
+  let timer, n = 0, live = [], box;
+  const clear = () => { live.forEach((a) => a.cancel()); live = []; box?.remove(); box = null; next.classList.remove("peek"); };
+  const play = async () => {
+    await ready(); if (n > 8 || !ok()) return;
+    box = div("ladder", panel); const man = mini("B", "arms", 64); box.append(man);
+    const bounce = { transform: ["translateY(0)", "translateY(-120px)", "translateY(0)", "translateY(-26px)", "translateY(0)"], offset: [0, .38, .72, .86, 1] }, when = { duration: 1100, delay: 1100, easing: "cubic-bezier(.3,.6,.3,1)" };
+    next.classList.add("peek");
+    live = [flip(man, "B", "kick", "arms", 260),
+      box.animate({ translate: ["0 100%", "0 0", "0 0", "0 100%"], offset: [0, .14, .86, 1] }, { duration: 2600, easing: "ease-out" }),
+      man.animate({ translate: ["0 0", `0 ${box.clientHeight}px`] }, { duration: 1500, delay: 400, fill: "both", easing: "steps(9)" }),
+      here.animate(bounce, when), next.animate(bounce, when)];
+    await live[1].finished.catch(() => {});
+    clear();
+    if (++n < 3) timer = setTimeout(play, 9000);
+  };
+  timer = setTimeout(play, 2600);
+  return () => { clearTimeout(timer); n = 9; clear(); };
+}

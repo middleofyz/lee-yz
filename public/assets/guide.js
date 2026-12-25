@@ -60,12 +60,11 @@ function quiz(list, { result, onResult, onPick, src, openPage }) {
       if (first && ok) right++;
       first = false;
       if (!more && (!end || result)) card.append(more = button(end ? "결과 보기" : "다음 문제", "primary", end ? score : () => ask(at + 1)));
-      // 처음 맞힌 순간에만 표시하고 넘어간다. 해설은 ‹ 로 돌아와서 다시 볼 수 있다
+      // 처음 맞힌 순간에만 표시하고 넘어간다
       if (ok && !solved) { solved = true; cheer(root); if (!end) { timer = setTimeout(() => ask(at + 1), 1000); return; } }
       card.lastChild.scrollIntoView({ block: "nearest", behavior: "smooth" });
     };
-    const arrow = (t, name, n) => h("button", { type: "button", textContent: t, ariaLabel: name, disabled: n < 0 || n >= list.length, onclick: () => ask(n) });
-    const card = h("div", {}, ...[h("div", { className: "step-of" }, arrow("‹", "이전 문제", at - 1), h("span", { textContent: `${at + 1}/${list.length}` }), arrow("›", "다음 문제", at + 1)), title, pic?.el,
+    const card = h("div", {}, ...[h("div", { className: "step-of" }, h("span", { textContent: `${at + 1}/${list.length}` })), title, pic?.el,
       q.prompt ? h("p", { className: "ask" }, head, blank, tail ?? "") : null, h("div", { className: "opts" }, ...opts), note].filter(Boolean));
     return { card, title };
   };
@@ -138,7 +137,7 @@ function dictionary({ pdf, slides, fans }, title) {
   let i = 0, drag = null, dragged = false, touched = false, auto, wheelAt = 0;
   const open = () => { stopHint(); openSlides(slides, title, i); };
   const strip = h("span", { className: "strip" }, ...slides.map(() => h("img", { alt: "", draggable: false })));
-  const hand = h("span", { className: "hand", innerHTML: `<svg viewBox="4 3 18 21" aria-hidden="true"><path d="M14.29 11.71c-.28-.14-.58-.21-.89-.21h-.61v-6c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v10.74l-3.44-.72c-.37-.08-.76.04-1.03.31-.43.44-.43 1.14 0 1.58l4.01 4.01c.38.37.89.58 1.42.58h6.1c1 0 1.84-.73 1.98-1.72l.63-4.47c.12-.85-.32-1.69-1.09-2.07l-4.08-2.03z"/></svg>` });
+  const hand = h("span", { className: "pusher mini" }); // 다음 장으로 넘기라는 뜻으로 미니어처가 슬라이드를 민다
   const cover = h("button", { type: "button", className: "cover", ariaLabel: "슬라이드 크게 보기", onclick: () => { if (!dragged) open(); } }, strip, hand);
   const root = h("div", { className: "dict" }, cover,
     h("div", { className: "acts" }, down || null, h("button", { type: "button", title: "슬라이드 크게 보기", ariaLabel: "슬라이드 크게 보기", onclick: open, innerHTML: icon("M14.5 4H20v5.5M20 4l-6.5 6.5M9.5 20H4v-5.5M4 20l6.5-6.5") })));
@@ -197,9 +196,9 @@ export function renderGuide(root, data, { slug, title, step, onStep, related = [
   const base = `assets/posts/${slug}/`, src = (u) => (/^(https?:)?\//.test(u) ? u : base + u);
   const slides = Array.from({ length: data.slides || 0 }, (_, n) => `${base}slides/${n + 1}.jpg`);
   const openPage = (n) => openSlides(slides, title, n - 1);
-  const steps = []; let board;
+  const steps = []; let board, endHint;
   const add = (id, name, el) => steps.push({ id, name, el: h("section", { className: `step ${id}`, ariaLabel: name }, el) });
-  if (data.start?.length) add("start", "시작 전 퀴즈", quiz(data.start, { src, openPage, onPick: (ok) => board?.[ok ? "cheer" : "gasp"]() }));
+  if (data.start?.length) add("start", "시작 전 퀴즈", quiz(data.start, { src, openPage, onPick: (ok) => { endHint?.(); board?.[ok ? "cheer" : "gasp"](); } }));
   if (data.pdf || slides.length) add("dict", "씰짱백과", dictionary({ pdf: data.pdf && base + data.pdf, slides, fans: data.for }, title));
   if (data.try?.length) add("try", "실전 익히기", h("div", { className: "labs" }, ...data.try.map((t) => lab(t))));
   if (data.end?.length) add("end", "마무리 퀴즈", quiz(data.end, { result: true, onResult: (done) => finish(done), src, openPage }));
@@ -250,9 +249,12 @@ export function renderGuide(root, data, { slug, title, step, onStep, related = [
 
   root.append(tabs, ...steps.map((s) => s.el));
   // 시작 전 퀴즈 아래 공사장 팻말. 누르면 PDF가 있는 단계로 간다
-  if (data.start?.length && data.pdf) import("./crew-lite.js").then(({ sign }) => {
+  // 사다리 타고 내려가는 미니어처와 함께 화면이 한 번 튕긴다: 퀴즈를 건너뛰고 내려가도 된다는 뜻
+  if (data.start?.length && steps.length > 1) import("./crew-lite.js").then(({ sign, descend }) => {
     if (!root.isConnected) return;
-    board = sign(["퀴즈를 풀지 않아도 다음 페이지에서", "바로 PDF를 다운받을 수 있어요"], () => go(1)); steps[0].el.append(board.el);
+    endHint = descend(root.closest(".panel"), [steps[0].el, steps[1].el], () => root.isConnected && at === 0 && scroller.scrollTop < 4);
+    scroller.addEventListener("scroll", () => { if (scroller.scrollTop > 4) endHint(); }, { passive: true });
+    if (data.pdf) board = sign(["퀴즈를 풀지 않아도 다음 페이지에서", "바로 PDF를 다운받을 수 있어요"], () => go(1)), steps[0].el.append(board.el);
   }).catch(() => {});
   const fit = () => {
     if (!root.isConnected) return;
@@ -270,5 +272,5 @@ export function renderGuide(root, data, { slug, title, step, onStep, related = [
   scroller.addEventListener("scroll", spy, { passive: true });
   scroller.addEventListener("wheel", wheel, { passive: false });
   // 다른 글을 열거나 닫을 때 정리
-  return () => { size.disconnect(); scroller.removeEventListener("scroll", spy); scroller.removeEventListener("wheel", wheel); scroller.classList.remove("paged"); };
+  return () => { endHint?.(); size.disconnect(); scroller.removeEventListener("scroll", spy); scroller.removeEventListener("wheel", wheel); scroller.classList.remove("paged"); };
 }

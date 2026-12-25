@@ -50,7 +50,7 @@
 - 예약 발행(`publishAt` 미래 시각)·초안(`draft: true`)은 사이트에서만 숨겨진다. 저장소가 공개라서 비공개 자료는 커밋하지 않는다
 - 홈 제목 모션: `public/assets/crew.js`(순서·시간), 색은 `style.css`의 `--ix-*`, 그림은 `assets/crew/crew.webp`(14칸×4줄, 한 칸 162×180px: 빨강·파랑·노랑·흰 모자)
 - 홈 바닥 미니어처: 벽 타기(climb), 블록 밀기(haul), 화면 끝 수리(fixEdge). 끌다가 놓으면 `BACK`의 다섯 가지(arc·roll·glide·fall·crane) 중 하나로 돌아간다
-- 가벼운 모션: `public/assets/crew-lite.js`. 썸네일에 인덱스 꽂기, 퀴즈 팻말, `/words` 산책, 404. 필요한 순간에만 불러오고 transform·opacity만 움직인다. 새 모션도 이 방식으로 더한다
+- 가벼운 모션: `public/assets/crew-lite.js`. 썸네일에 인덱스 꽂기, 퀴즈 팻말, 사다리 타고 내려가며 화면 튕기기(다음 단계 유도), `/words` 산책, 404. 필요한 순간에만 불러오고 transform·opacity만 움직인다. 새 모션도 이 방식으로 더한다
 - 미리보기: https://lee-yz.com/?preview=1 에서는 `unlisted` 글까지 목록에 나온다(검색에는 안 잡힘). `work-sample-*`·`guide-sample*`는 가상 예시라서 실제 글을 올리면 지운다
 - 썸네일은 webp로 만든다. work 800×1000, info 960×540
 - 색: 아래 '색상'의 팔레트만 쓴다

@@ -289,6 +289,11 @@ body.split .panel { transform: none; }
 .sign .board { position: relative; display: grid; padding: 17px 18px 10px; border-radius: 4px; background: repeating-linear-gradient(-45deg, #0a0a0a 0 7px, var(--yellow) 7px 14px) 0 0 / 100% 9px no-repeat var(--yellow); color: #0a0a0a; font-size: 14px; font-weight: 600; line-height: 19px; }
 .sign .board::before, .sign .board::after { content: ""; position: absolute; top: -5px; left: calc(50% - 43px); width: 14px; height: 13px; border-radius: 6px 6px 4px 4px; background: #ecd3b4; }
 .sign .board::after { left: calc(50% + 29px); }
+@media (max-width: 640px) and (max-height: 720px) { .sign { display: none; } .ladder { left: auto; right: var(--pad); } }
+.ladder { position: absolute; left: var(--pad); bottom: 0; z-index: 4; width: 64px; height: 150px; overflow: hidden; pointer-events: none;
+  background: linear-gradient(var(--yellow) 0 0) 12px 0 / 5px 100% no-repeat, linear-gradient(var(--yellow) 0 0) calc(100% - 12px) 0 / 5px 100% no-repeat, repeating-linear-gradient(var(--yellow) 0 4px, transparent 4px 17px) 50% 0 / 34px 100% no-repeat; }
+.ladder .mini { left: 50%; margin-left: -31px; top: -6px; }
+.step.below.peek > * { opacity: 1; transform: none; }
 .sign:hover .board { text-decoration: underline; text-underline-offset: 3px; }
 .sign.on .carry { animation: hold 5s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes hold { 0%, 72%, 100% { transform: rotate(0); } 78% { transform: rotate(-1.6deg); } 86% { transform: rotate(1.4deg); } 93% { transform: rotate(-.6deg); } }
@@ -306,9 +311,7 @@ body.split .panel { transform: none; }
 .guide .line { background: #1f1f1f; }
 .guide .primary:hover { background: #fff; } .guide .line:hover { background: #2c2c2c; }
 .guide :is(button, a):focus-visible, .slides :is(.x, .turn):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.quiz .step-of { display: flex; align-items: center; margin: -8px 0 4px -12px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
-.quiz .step-of button { width: 36px; height: 36px; font-size: 20px; line-height: 1; color: var(--fg); }
-.quiz .step-of button:disabled { color: #4a4a4a; cursor: default; }
+.quiz .step-of { display: flex; align-items: center; margin: 0 0 6px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .cheer { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; animation: cheer 1s ease both; }
 .cheer > div { display: grid; justify-items: center; gap: 8px; padding: 26px 34px 20px; border-radius: 24px; background: rgba(20,20,20,.88); }
 .cheer svg { width: 104px; height: 104px; fill: none; stroke: var(--orange); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
@@ -344,12 +347,13 @@ body.split .panel { transform: none; }
 .strip { display: flex; width: 100%; height: 100%; transition: transform .6s var(--ease); }
 .strip.drag { transition: none; }
 .strip img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-.hand { position: absolute; left: 50%; bottom: 12%; width: 60px; height: 60px; margin-left: -30px; opacity: 0; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)) drop-shadow(0 5px 14px rgba(0,0,0,.45)); }
-.hand svg { width: 100%; height: 100%; fill: #fff; }
-/* 손가락이 왼쪽으로 밀면 슬라이드도 살짝 따라온다 */
-.hint .hand { animation: swipe 2.2s ease-in-out infinite; }
+/* 미니어처가 오른쪽에서 슬라이드를 밀고 들어왔다가, 되돌아오는 슬라이드에 밀려 나간다 */
+.dict .cover { container-type: inline-size; }
+.dict .pusher { left: 100%; top: auto; bottom: -1px; width: 68px; height: 75.5px; background-position: 23.077% 0; pointer-events: none; }
+.hint .pusher { animation: shove 2.2s ease-in-out infinite, shove-legs 2.2s step-end infinite; }
+@keyframes shove { 0%, 24% { translate: 0 0; } 62% { translate: -16cqw 0; } 84%, 100% { translate: 0 0; } }
+@keyframes shove-legs { 0%, 36%, 48% { background-position: 23.077% 0; } 30%, 42%, 54% { background-position: 30.769% 0; } 62% { background-position: 61.538% 0; } }
 .hint .strip { animation: follow 2.2s ease-in-out infinite; }
-@keyframes swipe { 0% { opacity: 0; translate: 90px 0; } 16% { opacity: 1; translate: 90px 0; scale: 1; } 24% { translate: 90px 0; scale: .88; } 62% { opacity: 1; translate: -90px 0; scale: .88; } 76%, 100% { opacity: 0; translate: -90px 0; scale: 1; } }
 @keyframes follow { 0%, 24% { translate: 0 0; } 62% { translate: -16% 0; } 84%, 100% { translate: 0 0; } }
 .dict .acts { position: absolute; top: 14px; right: 16px; display: flex; gap: 20px; }
 .dict .acts > * { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: #0a0a0a; color: #fff; }
@@ -359,7 +363,7 @@ body.split .panel { transform: none; }
 .dict .acts > :nth-child(2) { animation-delay: .18s !important; }
 .dict .acts > :hover { animation-play-state: paused !important; }
 @keyframes beckon { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,122,26,0); } 50% { transform: scale(1.2); box-shadow: 0 0 0 5px rgba(255,122,26,.4), 0 0 26px 8px rgba(255,122,26,.75); } }
-@media (prefers-reduced-motion: reduce) { .cheer, .cheer * { animation: none; } .strip { transition: none; } .hint :is(.hand, .strip) { animation: none; } .hint .hand { opacity: 1; } .dict:not(.playing):is(.idle, :hover) .acts > * { animation: none; box-shadow: 0 0 0 4px rgba(255,122,26,.6); } }
+@media (prefers-reduced-motion: reduce) { .cheer, .cheer * { animation: none; } .strip { transition: none; } .hint :is(.pusher, .strip) { animation: none; } .hint .pusher { translate: -68px 0; } .dict:not(.playing):is(.idle, :hover) .acts > * { animation: none; box-shadow: 0 0 0 4px rgba(255,122,26,.6); } }
 
 .labs { display: grid; gap: calc(var(--gap) * 1.7); }
 .lab-stage { margin-top: 16px; height: clamp(230px, 21vw, 330px); display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: #f1f1ef; color: #161616; }
