@@ -23,8 +23,8 @@
 
 <div class="main" id="main">
   <section class="hero" id="hero" aria-label="프롬삐">
-    <canvas id="dots" aria-hidden="true"></canvas>
     <h1 class="wordmark" id="wordmark" aria-label="PROMPPI"><span aria-hidden="true">P</span><span aria-hidden="true">R</span><span aria-hidden="true">O</span><span aria-hidden="true">M</span><span aria-hidden="true">P</span><span aria-hidden="true">P</span><span aria-hidden="true">I</span></h1>
+    <canvas id="deco" aria-hidden="true"></canvas>
   </section>
 
   <section id="feed">
@@ -97,96 +97,277 @@ const hl = (s) => {
 const fmt = (iso) => { const x = new Date(iso); return `${x.getFullYear()}.${String(x.getMonth() + 1).padStart(2, "0")}.${String(x.getDate()).padStart(2, "0")}`; };
 const tagsHtml = (tags) => (tags || []).map((g) => `<button type="button" data-tag="${esc(g)}" class="tag">${hl(g)}</button>`).join("");
 
-// 첫 화면: 핑크 잔점이 포인터 쪽으로 쏠리며 커짐 (포인터가 없으면 아주 약하게 떠돎). 누르면 누른 곳에서 흩어진 뒤 새로고침
+// 첫 화면: 데코 파츠가 떨어져 글자에 붙음. 글자는 기웃거리고, 누르면 흩어졌다 다시 조립됨. 빈 곳은 도장, 끌면 펜 낙서
+// 아직 안 눌러본 사람에게는 네일 손이 나와 글자를 톡 눌러 보임(문구 스티커와 번갈아 최대 3번)
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const deco = { hand: null, tried: calm, tap: () => false };
 {
-  const hero = $("#hero"), cv = $("#dots"), cx = cv.getContext("2d");
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let W = 0, H = 0, R = 0, dots = [], seen = true, raf = 0, last = -1e9, k = .15, burst = null;
-  const letters = [...document.querySelectorAll("#wordmark span")].map((el) => ({ el, x: 0, y: 0, vx: 0, vy: 0, r: 0 }));
-  const KEY = "scatter"; let gather = false; try { gather = !!sessionStorage.getItem(KEY); sessionStorage.removeItem(KEY); } catch {}
-  const m = { x: 0, y: 0, tx: 0, ty: 0 };
+  const rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+  /* 파츠 모양: 반지름 1 기준, 단색 면으로만 그림 */
+  const TONE = { white: { f: "#fff", d: "#ffc2dc", s: "#ff5fa8" }, pink: { f: "#ffc2dc", d: "#fff", s: "#ff5fa8" }, hot: { f: "#ff5fa8", d: "#ffc2dc", s: "#d93a86" }, lime: { f: "#d3f53c", d: "#fff", s: "#ff5fa8" } };
+  const oct = (c, r) => { c.beginPath(); for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; c[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); };
+  const SHAPE = {
+    heart(c, r, t) {
+      c.beginPath(); c.moveTo(0, r * .92); c.bezierCurveTo(-r * 1.55, -r * .1, -r * .78, -r * 1.2, 0, -r * .42); c.bezierCurveTo(r * .78, -r * 1.2, r * 1.55, -r * .1, 0, r * .92); c.closePath();
+      c.fillStyle = t.f; c.fill(); c.stroke();
+      c.beginPath(); c.arc(-r * .42, -r * .3, r * .15, 0, 7); c.fillStyle = t.d; c.fill();
+    },
+    star(c, r, t) {
+      c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .5 : r * 1.05; c[i ? "lineTo" : "moveTo"](Math.cos(a) * q, Math.sin(a) * q); } c.closePath();
+      c.fillStyle = t.f; c.fill(); c.stroke();
+    },
+    bow(c, r, t) {
+      c.fillStyle = t.f;
+      for (const k of [-1, 1]) { c.beginPath(); c.moveTo(0, 0); c.lineTo(k * r * 1.15, -r * .72); c.lineTo(k * r * 1.15, r * .72); c.closePath(); c.fill(); c.stroke(); }
+      c.beginPath(); c.arc(0, 0, r * .34, 0, 7); c.fillStyle = t.d; c.fill(); c.stroke();
+    },
+    gem(c, r, t) {
+      oct(c, r); c.fillStyle = t.f; c.fill(); c.fillStyle = t.d;
+      for (let i = 0; i < 8; i += 2) { const a = Math.PI / 8 + i * Math.PI / 4, b = a + Math.PI / 4; c.beginPath(); c.moveTo(Math.cos(a) * r, Math.sin(a) * r); c.lineTo(Math.cos(b) * r, Math.sin(b) * r); c.lineTo(Math.cos(b) * r * .55, Math.sin(b) * r * .55); c.lineTo(Math.cos(a) * r * .55, Math.sin(a) * r * .55); c.closePath(); c.fill(); }
+      oct(c, r * .55); c.fillStyle = t.f === "#fff" ? "#ffe3ef" : "#fff"; c.fill();
+      oct(c, r); c.stroke();
+    },
+    pearl(c, r, t) {
+      c.beginPath(); c.arc(0, 0, r * .8, 0, 7); c.fillStyle = t.f; c.fill(); c.stroke();
+      c.beginPath(); c.arc(-r * .26, -r * .26, r * .2, 0, 7); c.fillStyle = t.d; c.fill();
+    },
+    flower(c, r, t) {
+      c.fillStyle = t.f;
+      for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * .4; c.beginPath(); c.arc(Math.cos(a) * r * .58, Math.sin(a) * r * .58, r * .44, 0, 7); c.fill(); c.stroke(); }
+      c.beginPath(); c.arc(0, 0, r * .52, 0, 7); c.fill();
+      c.beginPath(); c.arc(0, 0, r * .3, 0, 7); c.fillStyle = t.d; c.fill(); c.stroke();
+    },
+  };
+  const KINDS = ["heart", "gem", "pearl", "star", "bow", "flower", "gem", "heart", "pearl"];
+  const paint = (c, p, scale = 1, alpha = 1) => {
+    const t = TONE[p.tone];
+    c.save(); c.globalAlpha = alpha; c.translate(p.x, p.y); c.rotate(p.rot); c.scale(scale, scale);
+    c.lineWidth = Math.max(1, p.r * .15); c.lineJoin = "round"; c.strokeStyle = t.s;
+    SHAPE[p.kind](c, p.r, t); c.restore();
+  };
+
+  /* 네일 손: 검지 끝이 (0,0). 덩어리들을 먼저 두껍게 긋고 그 위를 채워 바깥선 하나로 보이게 함 */
+  const paintHand = (c, x, y, u, rot) => {
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(u, u); c.lineJoin = c.lineCap = "round";
+    const nail = (nx, ny, w, h, a = 0) => { c.save(); c.translate(nx, ny); c.rotate(a); c.beginPath(); c.moveTo(-w, h); c.bezierCurveTo(-w * 1.15, h * .35, -w * .5, 0, 0, 0); c.bezierCurveTo(w * .5, 0, w * 1.15, h * .35, w, h); c.quadraticCurveTo(0, h * 1.25, -w, h); c.closePath(); c.fillStyle = "#ff5fa8"; c.fill(); c.strokeStyle = "#d93a86"; c.lineWidth = .08; c.stroke(); c.restore(); };
+    const lumps = () => {
+      const out = [], add = (f) => { const p = new Path2D(); f(p); out.push(p); };
+      add((p) => p.roundRect(-.36, .62, .72, 2.5, .36));
+      add((p) => p.roundRect(.3, 1.92, .7, 1.3, .35)); add((p) => p.roundRect(.94, 2.06, .68, 1.2, .34)); add((p) => p.roundRect(1.54, 2.28, .6, 1.1, .3));
+      add((p) => p.roundRect(-.36, 2.4, 2.5, 1.75, .62));
+      add((p) => { const q = new Path2D(); q.roundRect(-.32, -1.75, .64, 1.9, .32); p.addPath(q, new DOMMatrix().translate(.05, 3.7).rotate(-40)); });
+      add((p) => p.roundRect(.12, 3.7, 1.5, 9, .3));
+      return out;
+    };
+    const L = lumps(); c.strokeStyle = "#ff5fa8"; c.lineWidth = .24; for (const p of L) c.stroke(p);
+    c.fillStyle = "#fff0f6"; for (const p of L) c.fill(p);
+    c.lineWidth = .1; c.beginPath(); for (const lx of [.33, .97, 1.58]) { c.moveTo(lx, 2.5); c.lineTo(lx, 3.05); } c.stroke();
+    nail(0, -.05, .3, 1.05);
+    nail(-1.33, 2.02, .24, .72, -40 * Math.PI / 180);
+    c.beginPath(); c.arc(0, .72, .1, 0, 7); c.fillStyle = "#d3f53c"; c.fill();
+    c.fillStyle = "#d3f53c"; c.strokeStyle = "#ff5fa8"; c.lineWidth = .1; c.beginPath(); c.roundRect(-.02, 4.55, 1.78, .5, .25); c.fill(); c.stroke();
+    c.restore();
+  };
+
+  const hero = $("#hero"), cv = $("#deco"), cx = cv.getContext("2d"), mark = $("#wordmark");
+  const L = [...mark.querySelectorAll("span")].map((el, i) => ({ el, i, px: 0, py: 0, a: 0, va: 0, y: 0, vy: 0, s: 0, vs: 0, peek: 0, hold: 0 }));
+  let W = 0, H = 0, fs = 0, parts = [], stamps = [], strokes = [], seen = true, raf = 0, dropped = false, ready = false, box = null, clock = 0, nextPeek = 150, then = 0, debt = 0;
+  const m = { x: -999, y: -999, live: 0 };
+
+  /* 글자 자리 재기: 흔들림을 잠시 풀고 잰다 */
+  const measure = () => {
+    for (const l of L) l.el.style.transform = "none";
+    const hb = hero.getBoundingClientRect(), mb = mark.getBoundingClientRect(); fs = parseFloat(getComputedStyle(mark).fontSize);
+    box = { l: mb.left - hb.left, t: mb.top - hb.top, r: mb.right - hb.left, b: mb.bottom - hb.top };
+    for (const l of L) { const b = l.el.getBoundingClientRect(); l.x0 = b.left - hb.left; l.w = b.width; l.h = b.height; l.top = b.top - hb.top; l.px = l.x0 + b.width / 2; l.py = b.bottom - hb.top; }
+  };
+  /* 글자 모양 안에서 서로 겹치지 않는 자리를 뽑아 파츠의 제자리로 삼음 */
+  const build = () => {
+    const off = document.createElement("canvas"); off.width = Math.ceil(W); off.height = Math.ceil(H);
+    const o = off.getContext("2d", { willReadFrequently: true }); o.font = `600 ${fs}px "SUIT Variable", SUIT, sans-serif`;
+    const fm = o.measureText("P"), A = fm.fontBoundingBoxAscent ?? fs * .95, D = fm.fontBoundingBoxDescent ?? fs * .25;
+    const step = Math.max(2, fs * .03), gap = Math.max(11, fs * .112), inset = Math.min(gap * .3, fs * .035);
+    parts = [];
+    for (const l of L) {
+      o.clearRect(0, 0, W, H); o.fillText(l.el.textContent, l.x0, l.top + (l.h - (A + D)) / 2 + A);
+      const px = o.getImageData(0, 0, off.width, off.height).data, cand = [];
+      const inside = (x, y) => x >= 0 && y >= 0 && x < off.width && y < off.height && px[((y | 0) * off.width + (x | 0)) * 4 + 3] > 128;
+      for (let y = box.t - fs * .1; y < box.b + fs * .1; y += step) for (let x = l.x0 - fs * .05; x < l.x0 + l.w + fs * .1; x += step)
+        if (inside(x, y) && inside(x - inset, y) && inside(x + inset, y) && inside(x, y - inset) && inside(x, y + inset)) cand.push([x, y]);
+      cand.sort(() => Math.random() - .5);
+      for (const [x, y] of cand) {
+        if (parts.some((q) => (q.tx - x) ** 2 + (q.ty - y) ** 2 < gap * gap)) continue;
+        const p = { l, tx: x, ty: y, kind: KINDS[parts.length % KINDS.length], tone: pick(["white", "pink", "pink", "hot"]), r: gap * rnd(.4, .56), home: rnd(-.5, .5), x, y, vx: 0, vy: 0, rot: 0, vr: 0, mode: "rest", wait: 0, hits: 0 };
+        p.rot = p.home;
+        if (!calm && !dropped) { p.mode = "fall"; p.x = x + rnd(-6, 6); p.y = -p.r - rnd(0, H * .7); p.wait = (x / W) * 55 + rnd(0, 26); p.rot = rnd(-3, 3); p.vr = rnd(-.2, .2); }
+        parts.push(p);
+      }
+    }
+    dropped = true;
+  };
   const size = () => {
     const b = hero.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
-    if (!b.width) return;
-    if (!W) { m.x = m.tx = b.width * .7; m.y = m.ty = b.height * .5; }
-    W = b.width; H = b.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
-    const g = Math.max(20, Math.min(28, W / 48)); R = Math.max(1.1, Math.min(1.5, W / 950)); dots = [];
-    for (let y = 0, row = 0; y < H + g; y += g * .8, row++)
-      for (let x = row % 2 ? g / 2 : 0; x < W + g; x += g) dots.push({ hx: x, hy: y, x, y, vx: 0, vy: 0, s: 1 });
-    if (gather && !calm) { gather = false; for (const p of dots) { p.x += (p.hx - W / 2) * .5; p.y += (p.hy - H / 2) * .9; p.s = 0; } }
-    for (const l of letters) { l.cx = l.el.offsetLeft + l.el.offsetWidth / 2 + l.el.parentNode.offsetLeft; l.cy = H / 2; }
-    draw();
+    if (!ready || !b.width || (b.width === W && b.height === H)) return;
+    const old = box && { ...box }; W = b.width; H = b.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
+    measure();
+    if (!old) build();
+    else { /* 글 패널이 열리며 폭이 바뀔 때: 자리를 새로 뽑지 않고 글자 크기에 맞춰 옮김 */
+      const k = (box.r - box.l) / (old.r - old.l);
+      for (const p of parts) { for (const [a, t0, n0] of [["x", old.l, box.l], ["y", old.t, box.t]]) { p[a] = n0 + (p[a] - t0) * k; p["t" + a] = n0 + (p["t" + a] - t0) * k; } p.r *= k; }
+      stamps = []; strokes = []; deco.hand = null;
+    }
+    pose(); draw(performance.now()); go();
   };
-  const draw = () => {
-    cx.clearRect(0, 0, W, H); cx.fillStyle = "#ff5fa8"; cx.beginPath();
-    for (const p of dots) { cx.moveTo(p.x + R * p.s, p.y); cx.arc(p.x, p.y, R * p.s, 0, 7); }
-    cx.fill();
+
+  /* 글자 기울기를 화면에 적용하고, 붙어 있는 파츠의 자리를 글자와 같이 움직임 */
+  const pose = () => { for (const l of L) { l.c = Math.cos(l.a); l.n = Math.sin(l.a); l.sx = 1 - l.s * .5; l.sy = 1 + l.s; l.el.style.transform = `translateY(${l.y.toFixed(2)}px) rotate(${l.a.toFixed(4)}rad) scale(${l.sx.toFixed(3)},${l.sy.toFixed(3)})`; } };
+  const seat = (p) => { const l = p.l, x = (p.tx - l.px) * l.sx, y = (p.ty - l.py) * l.sy; return [l.px + x * l.c - y * l.n, l.py + l.y + x * l.n + y * l.c]; };
+  const hop = (l, v = 1) => { l.vy = -fs * .034 * v; l.vs = .05 * v; l.va += rnd(-.03, .03); };
+
+  const scatter = (x, y, only) => {
+    for (const p of parts) {
+      if (only && p.l !== only) continue;
+      const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || 1, v = only ? rnd(2, 5) : 5 + 20 * Math.exp(-d / (W * .22));
+      p.vx = dx / d * v + rnd(-2, 2); p.vy = dy / d * v * (only ? .5 : 1) - rnd(3, only ? 7 : 9); p.vr = rnd(-.4, .4); p.mode = "fly"; p.wait = only ? rnd(48, 76) : 70 + (p.tx / W) * 34 + rnd(0, 16);
+    }
   };
-  const place = () => { for (const l of letters) l.el.style.transform = `translate(${l.x.toFixed(2)}px,${l.y.toFixed(2)}px) rotate(${(l.x * .35).toFixed(2)}deg)`; };
-  const tick = (t) => {
-    raf = 0; if (!seen) return;
-    const live = t - last < 2500;
-    k += ((live ? 1 : .15) - k) * .05;
-    if (!live) { m.tx = W * (.5 + .38 * Math.sin(t / 5200)); m.ty = H * (.5 + .3 * Math.sin(t / 3700)); }
-    m.x += (m.tx - m.x) * .09; m.y += (m.ty - m.y) * .09;
-    const reach = Math.max(150, Math.min(300, W * .24));
-    if (burst) {
-      for (const p of dots) { p.x += p.vx; p.y += p.vy; p.vx *= .965; p.vy *= .965; p.s *= .985; }
-      for (const l of letters) { l.x += l.vx; l.y += l.vy; l.vx *= .9; l.vy *= .9; }
-      place(); draw(); go(); return;
-    }
-    for (const l of letters) {
-      const dx = m.x - l.cx, dy = m.y - l.cy, f = Math.exp(-(dx * dx) / (reach * reach * .5)) * k;
-      l.vx = (l.vx + (dx * f * .05 - l.x) * .06) * .84; l.vy = (l.vy + (dy * f * .16 - l.y) * .06) * .84;
-      l.x += l.vx; l.y += l.vy;
-    }
-    place();
-    for (const p of dots) {
-      const dx = m.x - p.hx, dy = m.y - p.hy, f = Math.exp(-(dx * dx + dy * dy) / (reach * reach * .4)) * k;
-      p.vx = (p.vx + (p.hx + dx * f * .2 - p.x) * .07) * .82; p.vy = (p.vy + (p.hy + dy * f * .2 - p.y) * .07) * .82;
-      p.x += p.vx; p.y += p.vy; p.s += (1 + f * .8 - p.s) * .12;
-    }
-    draw(); go();
+
+  /* 손 시연: 올라와서 → 살짝 물러났다 → 톡 → 내려감 */
+  deco.tap = () => {
+    if (calm || !box || parts.some((p) => p.mode !== "rest")) return false;
+    const l = pick(L.slice(1, 6)); deco.hand = { l, f: 0, u: Math.max(15, Math.min(27, H * .088)), y: 0 }; return true;
   };
-  const go = () => { if (!raf && seen && !calm) raf = requestAnimationFrame(tick); };
-  const move = (e) => { const b = hero.getBoundingClientRect(); m.tx = e.clientX - b.left; m.ty = e.clientY - b.top; last = performance.now(); };
-  hero.addEventListener("pointermove", move); hero.addEventListener("pointerdown", move);
-  hero.addEventListener("pointerleave", () => { last = -1e9; });
-  hero.addEventListener("click", (e) => {
-    if (burst) return;
-    if (calm) { location.reload(); return; }
-    const b = hero.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; burst = { x, y };
-    for (const p of dots) {
-      const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || 1, v = 5 + 26 * Math.exp(-d / 220), a = (Math.random() - .5) * .7;
-      p.vx = (dx / d * Math.cos(a) - dy / d * Math.sin(a)) * v; p.vy = (dy / d * Math.cos(a) + dx / d * Math.sin(a)) * v; p.s *= 1.4;
+  const ease = (k) => 1 - (1 - k) ** 3;
+  const moveHand = () => {
+    const h = deco.hand; if (!h) return;
+    const f = ++h.f, near = h.l.py - fs * .3, far = H + h.u * 1.5, back = near + h.u * .9;
+    if (f < 40) h.y = far + (back - far) * ease(f / 40);
+    else if (f < 58) h.y = back + Math.sin((f - 40) / 18 * Math.PI) * h.u * .35;
+    else if (f < 64) h.y = back + (near - back) * ((f - 58) / 6);
+    else if (f < 82) h.y = near + (back - near) * ease((f - 64) / 18);
+    else if (f < 112) h.y = back + (far - back) * ((f - 82) / 30) ** 2;
+    else deco.hand = null;
+    if (f === 64) { scatter(h.l.px, near, h.l); hop(h.l, 1.25); }
+  };
+
+  const step = () => {
+    clock++;
+    const G = Math.max(.5, H * .0034), reach = Math.max(34, W * .05);
+    /* 기웃: 글자 하나가 옆을 들여다보듯 기울었다 돌아옴 */
+    if (clock > nextPeek) { const l = pick(L); l.peek = (l.i === 0 ? 1 : l.i === 6 ? -1 : pick([-1, 1])) * rnd(.07, .13); l.hold = rnd(38, 62); nextPeek = clock + rnd(55, 120); if (Math.random() < .35) hop(l, .7); }
+    for (const l of L) {
+      if (l.hold > 0 && --l.hold <= 0) l.peek = 0;
+      let to = Math.sin(clock / 42 + l.i * 1.35) * .032 + l.peek;
+      if (m.live > 0) { const dx = m.x - l.px; to += Math.max(-1, Math.min(1, dx / (fs * .9))) * Math.exp(-(dx * dx) / (fs * fs * 1.6)) * .14; }
+      l.va = (l.va + (to - l.a) * .05) * .87; l.a += l.va;
+      if (l.vy || l.y < 0) { l.vy += fs * .0034; l.y += l.vy; if (l.y >= 0) { l.y = 0; l.vs = -Math.min(.05, l.vy / fs * 1.3); l.vy = 0; } }
+      l.vs = (l.vs - l.s * .12) * .84; l.s += l.vs;
     }
-    for (const l of letters) { const dx = l.cx - x, dy = l.cy - y, d = Math.hypot(dx, dy) || 1, v = 5 * Math.exp(-d / 260); l.vx = dx / d * v; l.vy = dy / d * v; }
-    try { sessionStorage.setItem(KEY, "1"); } catch {}
-    go(); setTimeout(() => location.reload(), 750);
+    pose(); moveHand();
+    for (const p of parts) {
+      if (p.mode === "fly") {
+        p.vy += G; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.vx *= .992;
+        if (p.y > H - p.r) { p.y = H - p.r; p.vy *= -.42; p.vx *= .8; p.vr *= .7; }
+        if (p.x < p.r) { p.x = p.r; p.vx *= -.6; } else if (p.x > W - p.r) { p.x = W - p.r; p.vx *= -.6; }
+        if (--p.wait <= 0) p.mode = "rest";
+        continue;
+      }
+      if (p.mode === "fall" && p.wait > 0) { p.wait--; continue; }
+      const [tx, ty] = seat(p);
+      if (p.mode === "fall") {
+        p.vy += G; p.y += p.vy; p.rot += p.vr;
+        if (p.y >= ty) { p.y = ty; p.vy *= -.34; p.vr *= .4; if (++p.hits > 2 || Math.abs(p.vy) < G * 1.5) { p.mode = "rest"; p.vy = 0; p.gx = p.gy = undefined; } }
+        continue;
+      }
+      let ox = 0, oy = 0;
+      if (m.live > 0) { const dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy) || 1; if (d < reach) { const f = (1 - d / reach) * p.r * 1.6; ox = dx / d * f; oy = dy / d * f; } }
+      /* 글자가 움직인 만큼은 그대로 따라가고, 나머지만 용수철로 */
+      if (p.gx !== undefined) { p.x += tx - p.gx; p.y += ty - p.gy; }
+      p.gx = tx; p.gy = ty;
+      p.vx = (p.vx + (tx + ox - p.x) * .1) * .78; p.vy = (p.vy + (ty + oy - p.y) * .1) * .78; p.x += p.vx; p.y += p.vy;
+      p.rot += (p.home + p.l.a + ox * .05 - p.rot) * .2;
+    }
+    if (m.live > 0) m.live--;
+  };
+  const draw = (now) => {
+    cx.clearRect(0, 0, W, H);
+    for (const p of parts) if (p.mode !== "fall" || p.wait <= 0) paint(cx, p);
+    stamps = stamps.filter((s) => now - s.born < 9000);
+    for (const s of stamps) { const a = now - s.born, k = calm ? 1 : a < 110 ? 1.5 - a / 110 * .62 : a < 220 ? .88 + (a - 110) / 110 * .12 : 1; paint(cx, s, k, Math.min(1, (9000 - a) / 700)); }
+    strokes = strokes.filter((s) => s.open || now - s.end < 4200);
+    for (const s of strokes) {
+      if (s.pts.length < 2) continue;
+      cx.save(); cx.globalAlpha = s.open ? 1 : Math.min(1, (4200 - (now - s.end)) / 700); cx.lineCap = cx.lineJoin = "round";
+      cx.beginPath(); cx.moveTo(...s.pts[0]);
+      for (let i = 1; i < s.pts.length - 1; i++) cx.quadraticCurveTo(...s.pts[i], (s.pts[i][0] + s.pts[i + 1][0]) / 2, (s.pts[i][1] + s.pts[i + 1][1]) / 2);
+      cx.lineTo(...s.pts.at(-1));
+      const w = Math.max(7, Math.min(11, W / 110)); cx.strokeStyle = "#ff5fa8"; cx.lineWidth = w; cx.stroke(); cx.strokeStyle = "#fff"; cx.lineWidth = w * .4; cx.stroke(); cx.restore();
+    }
+    if (deco.hand) paintHand(cx, deco.hand.l.px, deco.hand.y, deco.hand.u, -.16);
+  };
+  /* 화면 주사율과 상관없이 1초에 60번만 계산 */
+  const tick = (now) => {
+    raf = 0; if (!seen) { then = 0; return; }
+    if (!calm) { debt = Math.min(3, debt + (then ? (now - then) * .06 : 1)); while (debt >= .99) { debt -= 1; step(); } }
+    then = now; draw(now); go();
+  };
+  const go = () => { if (!raf && seen && ready) raf = requestAnimationFrame(tick); };
+
+  let pen = null;
+  const at = (e) => { const b = hero.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  const onMark = (x, y) => box && x > box.l && x < box.r && y > box.t && y < box.b;
+  hero.addEventListener("pointerdown", (e) => {
+    const [x, y] = at(e); pen = { id: e.pointerId, x0: x, y0: y, stroke: null };
+    try { hero.setPointerCapture(e.pointerId); } catch {}
   });
-  addEventListener("pageshow", (e) => { if (e.persisted) { burst = null; go(); } });
+  hero.addEventListener("pointermove", (e) => {
+    const [x, y] = at(e); m.x = x; m.y = y; m.live = 90;
+    hero.classList.toggle("tap", !pen?.stroke && !calm && !!onMark(x, y));
+    if (!pen || pen.id !== e.pointerId) return;
+    if (!pen.stroke && Math.hypot(x - pen.x0, y - pen.y0) > 6) { pen.stroke = { pts: [[pen.x0, pen.y0]], open: true, end: 0 }; strokes.push(pen.stroke); if (strokes.length > 12) strokes.shift(); }
+    if (pen.stroke) pen.stroke.pts.push([x, y]);
+  });
+  const lift = (e) => {
+    if (!pen || pen.id !== e.pointerId) return;
+    const p = pen; pen = null;
+    if (p.stroke) { p.stroke.open = false; p.stroke.end = performance.now(); return; }
+    if (e.type !== "pointerup") return;
+    const [x, y] = at(e);
+    if (onMark(x, y)) {
+      if (calm) return;
+      deco.tried = true; if (deco.hand && deco.hand.f < 82) deco.hand.f = 82;
+      scatter(x, y); for (const l of L) hop(l, .35 + Math.exp(-((x - l.px) ** 2) / (fs * fs * .8))); return;
+    }
+    stamps.push({ x, y, kind: pick(["heart", "star", "bow", "flower"]), tone: pick(["lime", "hot", "pink"]), r: Math.max(11, Math.min(20, W * .017)), rot: rnd(-.45, .45), born: performance.now() });
+    if (stamps.length > 14) stamps.shift();
+  };
+  hero.addEventListener("pointerup", lift); hero.addEventListener("pointercancel", lift);
+  hero.addEventListener("pointerleave", () => { m.live = 0; });
+
+  const start = () => { if (!ready) { ready = true; size(); } };
   new ResizeObserver(size).observe(hero);
-  document.fonts?.ready.then(size);
+  (document.fonts?.load('600 80px "SUIT Variable"', "PROMPPI") ?? Promise.resolve()).then(start, start); setTimeout(start, 2500);
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; go(); }).observe(hero);
 }
 
-// 첫 화면 말풍선: 타이틀에 마우스를 2번 올리거나, 글을 열지 않고 2초 머물면 몇 개씩 떠올랐다 사라짐
+// 첫 화면 문구 스티커: 타이틀에 마우스를 2번 올리거나, 글을 열지 않고 2초 머물면 글자 위아래에 한 장씩 붙었다 떨어짐
 {
   const hero = $("#hero"), box = document.createElement("div"); box.className = "says"; box.setAttribute("aria-hidden", "true"); hero.append(box);
-  let bag = [], hovers = [], still = 0, seen = true;
+  let bag = [], hovers = [], still = 0, seen = true, hands = 0, turn = 0;
   const show = () => {
-    if (box.childElementCount) return;
+    if (box.childElementCount || deco.hand) return;
     still = 0; hovers = [];
-    const W = hero.clientWidth, H = hero.clientHeight, n = H < 210 ? 2 : 3, side = Math.random() < .5;
-    const rows = [...Array(n).keys()].sort(() => Math.random() - .5);
-    rows.forEach((row, i) => {
+    const W = hero.clientWidth, H = hero.clientHeight, side = Math.random() < .5;
+    [0, 1].sort(() => Math.random() - .5).forEach((row, i) => {
       if (!bag.length) bag = [...t("says")].sort(() => Math.random() - .5);
       const el = document.createElement("span"); el.className = "say"; el.textContent = bag.pop(); box.append(el);
-      const room = Math.max(0, W - el.offsetWidth - 24), left = (row % 2 === 0) === side;
+      const room = Math.max(0, W - el.offsetWidth - 24), left = (row === 0) === side;
       el.style.left = 12 + room * (left ? Math.random() * .3 : .7 + Math.random() * .3) + "px";
-      el.style.top = 24 + (H - 48 - el.offsetHeight) * (row / (n - 1)) + "px";
-      el.style.setProperty("--tail", left ? "22%" : "74%");
-      el.style.animationDelay = i * .2 + "s";
+      const deg = (left ? -1 : 1) * (1.5 + Math.random() * 2), tilt = el.offsetWidth * Math.sin(Math.abs(deg) * Math.PI / 180); /* 기울어도 위아래가 잘리지 않게 */
+      el.style.top = (row ? H - el.offsetHeight - 10 - tilt * (left ? .3 : .7) : 8 + tilt * (left ? .7 : .3)) + "px";
+      el.style.setProperty("--r", deg + "deg");
+      el.style.animationDelay = i * .25 + "s";
       el.addEventListener("animationend", () => el.remove());
     });
   };
@@ -196,7 +377,12 @@ const tagsHtml = (tags) => (tags || []).map((g) => `<button type="button" data-t
     if (hovers.length >= 2) show();
   });
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; still = 0; }, { threshold: .5 }).observe(hero);
-  setInterval(() => { if (current || !seen || document.hidden || box.childElementCount) still = 0; else if (++still >= 4) show(); }, 500);
+  setInterval(() => {
+    if (current || !seen || document.hidden || box.childElementCount || deco.hand) { still = 0; return; }
+    if (++still < 4) return;
+    if (!deco.tried && hands < 3 && turn % 2 === 0) { if (deco.tap()) { hands++; turn++; still = 0; } }
+    else { turn++; show(); }
+  }, 500);
 }
 
 // 사이트 설정 (인스타 주소 등)

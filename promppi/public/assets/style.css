@@ -44,16 +44,24 @@ body.split .bar { width: calc(100% - var(--panel)); }
 .bar .on { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ── 랜딩 ── */
-.hero { position: relative; margin-top: 44px; height: clamp(170px, 24cqw, 380px); overflow: hidden; display: grid; place-items: center; background: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero { position: relative; margin-top: 44px; height: clamp(170px, 24cqw, 380px); overflow: hidden; display: grid; place-items: center; background: #fff; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M3 25l2.2-7L19 4.2a2.6 2.6 0 0 1 3.7 0l1.1 1.1a2.6 2.6 0 0 1 0 3.7L10 22.8z' fill='%23ff5fa8' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M3 25l2.2-7 4.8 4.8z' fill='%23d3f53c'/%3E%3C/svg%3E") 3 25, crosshair; }
+.hero.tap { cursor: pointer; }
+.hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .wordmark { position: relative; font-weight: 600; letter-spacing: -0.055em; line-height: .82; font-size: 15cqw; white-space: nowrap; user-select: none; pointer-events: none; color: #d3f53c; -webkit-text-stroke: 3px #ff5fa8; paint-order: stroke fill; }
-.wordmark span { display: inline-block; will-change: transform; }
+.wordmark span { display: inline-block; transform-origin: 50% 100%; will-change: transform; }
 
-/* 떠올랐다 사라지는 말풍선 */
+/* 스티커처럼 붙었다 떨어지는 문구 */
 .says { position: absolute; inset: 0; pointer-events: none; }
-.say { position: absolute; max-width: calc(100% - 24px); padding: 6px 15px; font-size: clamp(12px, 1.9cqw, 15px); font-weight: 600; line-height: 1.45; text-align: center; word-break: keep-all; color: var(--ink); background: #dcf95a; border: 1.5px solid #ff5fa8; border-radius: 18px; box-shadow: 0 4px 14px rgba(59,57,62,.14); opacity: 0; animation: say 2.8s ease-out both; }
-.say::after { content: ""; position: absolute; left: var(--tail); bottom: -6px; width: 9px; height: 9px; background: inherit; border: solid #ff5fa8; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) skew(12deg, 12deg); }
-@keyframes say { 0% { opacity: 0; transform: translateY(40px) scale(.7); } 9% { opacity: 1; transform: translateY(-4px) scale(1.07); } 16% { transform: translateY(6px) scale(.97); } 23% { transform: translateY(0) scale(1); } 82% { opacity: 1; transform: translateY(-14px); } 100% { opacity: 0; transform: translateY(-36px) scale(.92); } }
+.say { position: absolute; max-width: calc(100% - 24px); padding: 5px 13px; font-size: clamp(12px, 1.9cqw, 15px); font-weight: 600; line-height: 1.45; text-align: center; word-break: keep-all; color: var(--ink); background: var(--pink); border: 3px solid #fff; border-radius: 7px; box-shadow: 0 0 0 1.5px #ff5fa8, 3px 5px 0 rgba(59,57,62,.13); opacity: 0; transform-origin: 30% 0; animation: slap 3.4s cubic-bezier(.2,.7,.2,1) both; }
+.say:nth-child(2n) { background: #dcf95a; }
+.say:nth-child(3n) { background: #fff; }
+@keyframes slap {
+  0% { opacity: 0; transform: rotate(var(--r)) scale(1.7); }
+  5% { opacity: 1; transform: rotate(var(--r)) scale(.94); }
+  9%, 80% { opacity: 1; transform: rotate(var(--r)) scale(1); }
+  90% { opacity: 1; transform: rotate(calc(var(--r) + 14deg)) translateY(4px); }
+  100% { opacity: 0; transform: rotate(calc(var(--r) + 26deg)) translateY(46px); }
+}
 @keyframes say-calm { 15%, 80% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .say { animation-name: say-calm; } }
 
